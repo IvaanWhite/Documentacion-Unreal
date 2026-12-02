@@ -1,0 +1,1943 @@
+<title>Chuleta Unreal: IA y Blueprints</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: documento de apuntes — página clara a una columna con índice lateral; las figuras (grafos de nodos y esquemas) van en paneles oscuros como capturas del editor */
+:root{
+  --bg:#ffffff; --grid2:#23272d; --fig:#16181c;
+  --surface:#f6f7f9; --surface2:#eceef2; --line:#dde1e7;
+  --fg:#1c2128; --muted:#5d6672; --accent:#f2b84b; --accent-ink:#1a1408; --accent-text:#9a5b00; --link:#1f5fbf;
+  --exec:#ffffff; --obj:#3fb7e8; --vec:#f2c94c; --float:#9be36f; --bool:#e05656; --del:#ff5a5a; --struct:#4d84e0; --int:#2fd3b0; --str:#ff6ad5; --name:#c89cff; --enum:#0f8f6f;
+  --h-event:#8e2323; --h-func:#22508f; --h-pure:#2f6a3c; --h-macro:#4a4f57; --h-cast:#1e6c6c; --h-msg:#6a3a8f; --h-disp:#9a4a12;
+  --ok:#1f8a4c; --warn:#b26b00; --bad:#c03a3a; --info:#1f5fbf;
+  --f-display:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", Consolas, "Courier New", monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17191d;--surface:#1f2226;--surface2:#282c32;--line:#353a43;--fg:#e6e8eb;--muted:#9aa2ad;--accent-text:#f2b84b;--link:#6aa8ff;--ok:#5fcf80;--warn:#f2b84b;--bad:#ef6b6b;--info:#6aa8ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17191d;--surface:#1f2226;--surface2:#282c32;--line:#353a43;--fg:#e6e8eb;--muted:#9aa2ad;--accent-text:#f2b84b;--link:#6aa8ff;--ok:#5fcf80;--warn:#f2b84b;--bad:#ef6b6b;--info:#6aa8ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15.5px;line-height:1.65}
+a{color:var(--link)}
+code,kbd{font-family:var(--f-mono);font-size:.86em;background:var(--surface2);border:1px solid var(--line);border-radius:4px;padding:.05em .35em;white-space:nowrap}
+kbd{border-bottom-width:2px}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1300px;margin:0 auto;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:32px 80px}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top, 0px) + 20px);align-self:start;font-size:13.5px;max-height:calc(100vh - 40px);overflow-y:auto;padding-right:4px}
+nav.toc .brand{font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text);margin-bottom:10px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+nav.toc a{display:flex;gap:10px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:6px;border-left:2px solid transparent}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--fg);background:var(--surface);border-left-color:var(--accent-text);outline:none}
+nav.toc a span{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);opacity:.7;padding-top:2px}
+nav.toc .grp{font-family:var(--f-display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:12px 0 3px 10px;opacity:.75}
+main{min-width:0}
+header.hero{padding-block:8px 28px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.eyebrow{font-family:var(--f-display);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,4.4vw,42px);line-height:1.12;letter-spacing:-.01em;margin:.25em 0 .3em;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1.15;margin:0 0 .4em;text-wrap:balance;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h2 .tag{font-family:var(--f-mono);font-size:13px;font-weight:500;color:var(--accent-text);border:1px solid currentColor;border-radius:4px;padding:0 6px}
+h3{font-family:var(--f-display);font-weight:600;font-size:19px;margin:1.7em 0 .4em;text-wrap:balance}
+h3 .ex{font-family:var(--f-mono);font-size:11.5px;font-weight:400;color:var(--accent-ink);background:var(--accent);border-radius:3px;padding:1px 6px;margin-right:8px;vertical-align:2px}
+p,li{max-width:74ch}
+.lead{font-size:17px;color:var(--muted);max-width:70ch}
+section{padding-block:40px;border-bottom:1px solid var(--line);scroll-margin-top:16px}
+.prio{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{font-family:var(--f-mono);font-size:12.5px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;color:var(--muted)}
+.chip.hot{border-color:var(--accent-text);color:var(--accent-text)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;min-width:0}
+.card h4{font-family:var(--f-display);font-size:16px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.card p{margin:.3em 0;font-size:14.5px}
+.card ul{margin:.3em 0;padding-left:18px;font-size:14.5px}
+.card svg{display:block;width:100%;height:auto;margin:6px 0 10px;background:var(--fig);border-radius:6px;padding:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.box{border-left:3px solid var(--accent-text);background:var(--surface);padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;max-width:82ch}
+.box.bad{border-left-color:var(--bad)} .box.ok{border-left-color:var(--ok)} .box.info{border-left-color:var(--info)}
+.box b.k{font-family:var(--f-display);letter-spacing:.06em;text-transform:uppercase;font-size:12px;display:block;margin-bottom:2px;color:var(--accent-text)}
+.box.bad b.k{color:var(--bad)} .box.ok b.k{color:var(--ok)} .box.info b.k{color:var(--info)}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0;display:grid;gap:8px;max-width:82ch}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+ol.steps>li::before{content:counter(s);font-family:var(--f-mono);font-size:13px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:5px;height:24px;display:grid;place-items:center;margin-top:1px}
+.tbl{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px;background:var(--surface)}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--surface2)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;white-space:nowrap}
+.gfig{margin:18px 0 22px}
+.gfig figcaption{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.gfig figcaption b{color:var(--fg);font-weight:600}
+.gwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;color:#e7e9ec;
+  background-color:#101215;background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(#181b1f 1px,transparent 1px),linear-gradient(90deg,#181b1f 1px,transparent 1px);
+  background-size:128px 128px,128px 128px,16px 16px,16px 16px}
+.graph{position:relative}
+.graph svg.wires{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.node{position:absolute;min-width:150px;background:rgba(24,26,30,.94);border:1px solid #000;border-radius:7px;box-shadow:0 3px 10px rgba(0,0,0,.5);font-size:12.5px;font-family:var(--f-body)}
+.node .hd{padding:5px 10px 5px 9px;border-radius:6px 6px 0 0;background:linear-gradient(90deg,var(--hc),rgba(0,0,0,.15));display:flex;flex-direction:column;line-height:1.25}
+.node .hd .t{font-weight:600;color:#fff;white-space:nowrap}
+.node .hd .s{font-size:10.5px;color:rgba(255,255,255,.65);font-style:italic;white-space:nowrap}
+.node .bd{display:flex;justify-content:space-between;gap:22px;padding:6px 0 7px}
+.node .side{display:flex;flex-direction:column;gap:3px}
+.node .side.r{align-items:flex-end}
+.pin{display:flex;align-items:center;gap:6px;height:19px;color:#d5d8dc;white-space:nowrap;padding:0 9px}
+.side.r .pin{flex-direction:row-reverse}
+.pin i{width:10px;height:10px;border-radius:50%;border:2px solid var(--pc);background:var(--pc);flex:none}
+.pin.ex i{border:0;border-radius:0;width:11px;height:12px;background:var(--exec);clip-path:polygon(0 0,55% 0,100% 50%,55% 100%,0 100%)}
+.pin.dl i{border-radius:2px}
+.pin .v{font-family:var(--f-mono);font-size:10.5px;background:#0d0e10;border:1px solid #3a3f47;border-radius:3px;padding:0 4px;color:#cfd3d8}
+.node.k-var{border-radius:999px;min-width:0;background:#1b1e22}
+.node.k-var .bd{padding:3px 2px}
+.node.k-var .pin{font-weight:600}
+.cm{position:absolute;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.035);border-radius:4px}
+.cm span{display:block;background:rgba(255,255,255,.09);font-size:12px;padding:3px 8px;color:#e8eaed;font-weight:500;border-radius:3px 3px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:12px 0}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend .dot{outline:1px solid var(--line)}
+table{background:var(--bg)}
+.bt{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#101215;color:#e7e9ec;padding:22px 16px;margin:16px 0}
+.bt ul{list-style:none;margin:0;padding:0;display:flex;justify-content:center;gap:18px;position:relative;padding-top:22px}
+.bt>ul{padding-top:0;min-width:820px}
+.bt li{display:flex;flex-direction:column;align-items:center;position:relative}
+.bt ul ul::before{content:"";position:absolute;top:0;left:50%;width:2px;height:11px;background:#555b65}
+.bt ul ul>li::before{content:"";position:absolute;top:-11px;height:11px;width:2px;background:#555b65;left:50%}
+.bt ul ul>li::after{content:"";position:absolute;top:-11px;height:2px;background:#555b65;left:0;right:0}
+.bt ul ul>li:first-child::after{left:50%} .bt ul ul>li:last-child::after{right:50%} .bt ul ul>li:only-child::after{display:none}
+.bn{border-radius:6px;padding:7px 12px;min-width:120px;text-align:center;font-size:12.5px;border:1px solid #000;background:#2b2f36;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.bn b{display:block;font-family:var(--f-display);font-size:13.5px;letter-spacing:.02em}
+.bn small{display:block;color:#b8bec6;font-size:11px}
+.bn.root{background:#3c3f45} .bn.sel{background:#4c4f7a} .bn.seq{background:#5a5a5a} .bn.task{background:#6a2a7a}
+.bn .deco{display:block;background:#2a4f7a;border-radius:4px;margin:-3px -8px 6px;padding:3px 6px;font-size:11px;color:#dfe9f5}
+.bn .svc{display:block;background:#1f6a5a;border-radius:4px;margin:6px -8px -3px;padding:3px 6px;font-size:11px;color:#dff5ee}
+.quiz{display:grid;gap:10px;margin-top:16px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 16px}
+details summary{cursor:pointer;padding:13px 0;font-weight:500;list-style:none;display:flex;gap:10px;align-items:baseline}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"?";font-family:var(--f-mono);font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:4px;width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;flex:none;transform:translateY(-1px)}
+details[open] summary::before{content:"✓";background:var(--ok)}
+details summary:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+details .a{padding:0 0 14px 30px;color:var(--fg);font-size:14.5px}
+details .a ol,details .a ul{padding-left:20px;margin:.3em 0}
+details .a ol.steps{padding-left:0;margin:.4em 0}
+.check{list-style:none;padding:0;display:grid;gap:6px;margin:14px 0;max-width:80ch}
+.check li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}
+.check li::before{content:"";width:14px;height:14px;border:2px solid var(--accent-text);border-radius:3px;margin-top:5px}
+.diag{overflow-x:auto;margin:14px 0;background:var(--fig);border-radius:8px;padding:14px}
+.diag svg{display:block;min-width:720px;width:100%;height:auto}
+.kbd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:14px 0}
+.kbd-grid div{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:14px;display:flex;gap:10px;align-items:baseline}
+.kbd-grid kbd{flex:none}
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.toc{position:static;max-height:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:8px}
+  nav.toc ol{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  nav.toc .grp{grid-column:1/-1}
+}
+html{scroll-behavior:smooth}
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  :root{--bg:#fff;--fg:#111;--surface:#f6f7f9;--line:#ccc;color-scheme:light}
+  body{font-size:11pt}
+  .shell{display:block;max-width:none;padding:0}
+  nav.toc{display:none}
+  section{padding-block:18px}
+  h2,h3{break-after:avoid}
+  .gfig,.diag,.bt,.card,.box,tr,details,ol.steps>li{break-inside:avoid}
+  .gwrap,.diag,.bt,.tbl{overflow:visible}
+  .graph{zoom:.6}
+  .diag svg{min-width:0}
+  .bt>ul{min-width:0;zoom:.8}
+  details summary::before{display:none}
+  a{color:inherit;text-decoration:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Índice">
+  <div class="brand">Examen Unreal</div>
+  <ol>
+    <li class="grp">Comunicación</li>
+    <li><a href="#mapa"><span>00</span>Qué usar y cuándo</a></li>
+    <li><a href="#framework"><span>01</span>Gameplay Framework</a></li>
+    <li><a href="#referencias"><span>02</span>Conseguir referencias</a></li>
+    <li><a href="#cast"><span>03</span>Cast To</a></li>
+    <li><a href="#interfaces"><span>04</span>Interfaces</a></li>
+    <li><a href="#dispatchers"><span>05</span>Event Dispatchers</a></li>
+    <li><a href="#ui"><span>06</span>Comunicación con UI</a></li>
+    <li><a href="#mismo"><span>07</span>Un caso, 3 soluciones</a></li>
+    <li class="grp">Inteligencia artificial</li>
+    <li><a href="#ia-base"><span>08</span>Piezas y NavMesh</a></li>
+    <li><a href="#moveto"><span>09</span>Mover personajes</a></li>
+    <li><a href="#estados"><span>10</span>Estados con Enum</a></li>
+    <li><a href="#percepcion"><span>11</span>Vista y oído</a></li>
+    <li><a href="#ataque"><span>12</span>Atacar y mirar</a></li>
+    <li><a href="#bt"><span>13</span>Behavior Trees</a></li>
+    <li><a href="#bt-custom"><span>14</span>Tasks, Services, Decorators</a></li>
+    <li class="grp">Tus proyectos</li>
+    <li><a href="#p-torreta"><span>P1</span>Repaso Torreta</a></li>
+    <li><a href="#p-toad"><span>P2</span>Captain Toad</a></li>
+    <li><a href="#p2-senales"><span>P2</span>Señales e interfaces</a></li>
+    <li><a href="#p2-vida"><span>P2</span>Componente de vida</a></li>
+    <li><a href="#p2-gamemode"><span>P2</span>Game Mode y HUD</a></li>
+    <li><a href="#p2-jugador"><span>P2</span>Agarrar y atacar</a></li>
+    <li class="grp">Repaso</li>
+    <li><a href="#otros"><span>15</span>Otros temas</a></li>
+    <li><a href="#flujo"><span>16</span>Variables y flujo</a></li>
+    <li><a href="#atajos"><span>17</span>Atajos y nombres</a></li>
+    <li><a href="#estrategia"><span>18</span>Estrategia de examen</a></li>
+    <li><a href="#ejercicios"><span>19</span>Ejercicios resueltos</a></li>
+    <li><a href="#errores"><span>20</span>Checklist de errores</a></li>
+    <li><a href="#quiz"><span>21</span>Autoevaluación</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Unreal Engine 5 · Blueprints</div>
+  <h1>Chuleta Unreal: IA y comunicación entre Blueprints</h1>
+  <p class="lead">Todo lo que el profe ha marcado, con los nodos dibujados tal como los vas a montar: más de 40 grafos, tus dos proyectos (Repaso Torreta y Captain Toad) explicados, 22 ejercicios resueltos paso a paso y 30 preguntas de repaso. Prioridad: IA (mover personajes) e Interfaces / Event Dispatchers.</p>
+  <div class="prio">
+    <span class="chip hot">IA · mover personajes</span>
+    <span class="chip hot">Interfaces</span>
+    <span class="chip hot">Event Dispatchers</span>
+    <span class="chip">Cast To</span>
+    <span class="chip">Behavior Tree + Blackboard</span>
+    <span class="chip">AI Perception</span>
+    <span class="chip">Timers, Timelines, UMG, SaveGame</span>
+    <span class="chip hot">Tus proyectos: Torreta + Captain Toad</span>
+  </div>
+  <div class="legend" aria-label="Leyenda de colores de pines">
+    <span><i class="dot" style="background:var(--exec)"></i>Ejecución</span>
+    <span><i class="dot" style="background:var(--obj)"></i>Objeto</span>
+    <span><i class="dot" style="background:var(--vec)"></i>Vector / Rotator</span>
+    <span><i class="dot" style="background:var(--float)"></i>Float</span>
+    <span><i class="dot" style="background:var(--int)"></i>Integer</span>
+    <span><i class="dot" style="background:var(--bool)"></i>Boolean</span>
+    <span><i class="dot" style="background:var(--str)"></i>String</span>
+    <span><i class="dot" style="background:var(--name)"></i>Name</span>
+    <span><i class="dot" style="background:var(--enum)"></i>Enum (byte)</span>
+    <span><i class="dot" style="background:var(--struct)"></i>Struct</span>
+    <span><i class="dot" style="background:var(--del);border-radius:2px"></i>Delegate</span>
+  </div>
+</header>
+
+<!-- 00 MAPA -->
+<section id="mapa">
+  <h2><span class="tag">00</span>Qué método usar y cuándo</h2>
+  <p>Comunicar Blueprints siempre es lo mismo: <b>un Blueprint quiere que otro haga algo o le cuente algo</b>. Cambia cuánto se conocen entre ellos y a cuántos les llega el mensaje.</p>
+  <div class="cols">
+    <div class="card">
+      <h4><i class="dot" style="background:var(--h-cast)"></i>Cast To</h4>
+      <svg viewBox="0 0 240 90" role="img" aria-label="A apunta a B directamente">
+        <rect x="10" y="30" width="60" height="32" rx="5" fill="#262a31" stroke="#3fb7e8"/><text x="40" y="51" fill="#e7e9ec" font-size="13" text-anchor="middle" font-family="JetBrains Mono">A</text>
+        <rect x="170" y="30" width="60" height="32" rx="5" fill="#262a31" stroke="#3fb7e8"/><text x="200" y="51" fill="#e7e9ec" font-size="13" text-anchor="middle" font-family="JetBrains Mono">B</text>
+        <path d="M72 46 H164" stroke="#3fb7e8" stroke-width="2.5" fill="none"/><path d="M164 40 L172 46 L164 52Z" fill="#3fb7e8"/>
+        <text x="120" y="36" fill="#9aa2ad" font-size="11" text-anchor="middle" font-family="IBM Plex Sans">"sé que eres B"</text>
+      </svg>
+      <p><b>1 → 1.</b> A conoce la clase exacta de B. Rápido de montar, pero acopla: A carga B en memoria.</p>
+    </div>
+    <div class="card">
+      <h4><i class="dot" style="background:var(--h-msg)"></i>Blueprint Interface</h4>
+      <svg viewBox="0 0 240 90" role="img" aria-label="A envía un mensaje a cualquier actor que implemente la interfaz">
+        <rect x="10" y="30" width="60" height="32" rx="5" fill="#262a31" stroke="#a77bd0"/><text x="40" y="51" fill="#e7e9ec" font-size="13" text-anchor="middle" font-family="JetBrains Mono">A</text>
+        <rect x="160" y="6" width="70" height="24" rx="5" fill="#262a31" stroke="#a77bd0"/><text x="195" y="22" fill="#e7e9ec" font-size="11" text-anchor="middle" font-family="JetBrains Mono">Puerta</text>
+        <rect x="160" y="34" width="70" height="24" rx="5" fill="#262a31" stroke="#a77bd0"/><text x="195" y="50" fill="#e7e9ec" font-size="11" text-anchor="middle" font-family="JetBrains Mono">Cofre</text>
+        <rect x="160" y="62" width="70" height="24" rx="5" fill="#262a31" stroke="#4a4f57" stroke-dasharray="3 3"/><text x="195" y="78" fill="#9aa2ad" font-size="11" text-anchor="middle" font-family="JetBrains Mono">Árbol</text>
+        <path d="M72 46 C110 46 120 18 154 18" stroke="#a77bd0" stroke-width="2" fill="none"/>
+        <path d="M72 46 H154" stroke="#a77bd0" stroke-width="2" fill="none"/>
+        <path d="M72 46 C110 46 120 74 154 74" stroke="#4a4f57" stroke-width="2" fill="none" stroke-dasharray="4 3"/>
+      </svg>
+      <p><b>1 → ?</b> A manda un mensaje sin saber la clase. Lo hace quien implemente la interfaz; si no la tiene (el árbol), no pasa nada.</p>
+    </div>
+    <div class="card">
+      <h4><i class="dot" style="background:var(--h-disp)"></i>Event Dispatcher</h4>
+      <svg viewBox="0 0 240 90" role="img" aria-label="A emite, B C y D están suscritos">
+        <rect x="10" y="30" width="60" height="32" rx="5" fill="#262a31" stroke="#ff8a3d"/><text x="40" y="51" fill="#e7e9ec" font-size="13" text-anchor="middle" font-family="JetBrains Mono">A</text>
+        <rect x="170" y="6" width="60" height="24" rx="5" fill="#262a31" stroke="#ff8a3d"/><text x="200" y="22" fill="#e7e9ec" font-size="11" text-anchor="middle" font-family="JetBrains Mono">B</text>
+        <rect x="170" y="34" width="60" height="24" rx="5" fill="#262a31" stroke="#ff8a3d"/><text x="200" y="50" fill="#e7e9ec" font-size="11" text-anchor="middle" font-family="JetBrains Mono">C</text>
+        <rect x="170" y="62" width="60" height="24" rx="5" fill="#262a31" stroke="#ff8a3d"/><text x="200" y="78" fill="#e7e9ec" font-size="11" text-anchor="middle" font-family="JetBrains Mono">D</text>
+        <path d="M164 18 C120 18 110 46 76 46 M164 46 H76 M164 74 C120 74 110 46 76 46" stroke="#ff8a3d" stroke-width="2" fill="none" stroke-dasharray="5 3"/>
+        <text x="120" y="88" fill="#9aa2ad" font-size="10.5" text-anchor="middle" font-family="IBM Plex Sans">ellos se suscriben (Bind)</text>
+      </svg>
+      <p><b>1 → muchos.</b> A grita "¡ha pasado X!" y no sabe quién escucha. Cada receptor se suscribe a A.</p>
+    </div>
+  </div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Método</th><th>Dirección</th><th>¿Necesita referencia?</th><th>Acoplamiento</th><th>Ejemplo típico</th></tr></thead>
+    <tbody>
+      <tr><td>Referencia directa</td><td>A llama a B</td><td>Variable del tipo de B, asignada en el nivel</td><td>Alto</td><td>Un botón que enciende una lámpara concreta</td></tr>
+      <tr><td>Cast To</td><td>A llama a B</td><td>Sí, a B (y su clase exacta)</td><td>Alto</td><td>Una trampa le quita vida al jugador</td></tr>
+      <tr><td>Interface</td><td>A llama a B</td><td>Sí, a B (de cualquier clase, tipo Actor)</td><td>Bajo</td><td>Pulsar <kbd>E</kbd> para interactuar con puertas, cofres, NPC…</td></tr>
+      <tr><td>Event Dispatcher</td><td>A avisa, B escucha</td><td>El <b>receptor</b> necesita referencia al emisor</td><td>Bajo</td><td>Una palanca abre 3 puertas; el jugador muere y el HUD se actualiza</td></tr>
+      <tr><td>Apply Damage / AnyDamage</td><td>A daña a B</td><td>Sí, a B (cualquier Actor)</td><td>Ninguno (sistema del motor)</td><td>Bala, explosión, trampa</td></tr>
+      <tr><td>Get All Actors of Class</td><td>Buscar en el nivel</td><td>No, te la da</td><td>Medio, y lento</td><td>Encontrar todos los enemigos al empezar (solo BeginPlay, nunca Tick)</td></tr>
+      <tr><td>Level Blueprint</td><td>El nivel controla actores</td><td>Arrastras el actor del Outliner</td><td>Alto (solo ese nivel)</td><td>Una cinemática o un trigger concreto de ese mapa</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="diag" role="img" aria-label="Árbol de decisión para elegir método de comunicación">
+  <svg viewBox="0 0 900 250">
+    <defs><marker id="ar0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9aa2ad"/></marker></defs>
+    <g font-family="IBM Plex Sans" font-size="13" fill="#e7e9ec" text-anchor="middle">
+      <rect x="300" y="10" width="300" height="44" rx="8" fill="#262a31" stroke="#f2b84b"/><text x="450" y="37">¿A cuántos tengo que avisar?</text>
+      <rect x="60" y="100" width="300" height="44" rx="8" fill="#262a31" stroke="#9aa2ad"/><text x="210" y="127">A uno: ¿conozco su clase exacta?</text>
+      <rect x="600" y="100" width="260" height="44" rx="8" fill="#3a2414" stroke="#ff8a3d"/><text x="730" y="122" font-weight="600">Event Dispatcher</text><text x="730" y="138" font-size="11" fill="#c9b8a8">el emisor no sabe quién escucha</text>
+      <rect x="10" y="190" width="200" height="50" rx="8" fill="#13302f" stroke="#2fb3b3"/><text x="110" y="212" font-weight="600">Cast To</text><text x="110" y="229" font-size="11" fill="#a8c9c9">o referencia directa</text>
+      <rect x="240" y="190" width="240" height="50" rx="8" fill="#2a1d38" stroke="#a77bd0"/><text x="360" y="212" font-weight="600">Blueprint Interface</text><text x="360" y="229" font-size="11" fill="#c2b3d4">puede ser de varias clases</text>
+    </g>
+    <g stroke="#9aa2ad" stroke-width="1.8" fill="none">
+      <path d="M400 54 C 330 70, 250 80, 220 96" marker-end="url(#ar0)"/>
+      <path d="M500 54 C 580 70, 680 80, 720 96" marker-end="url(#ar0)"/>
+      <path d="M170 144 C 150 160, 120 170, 112 186" marker-end="url(#ar0)"/>
+      <path d="M250 144 C 280 160, 330 170, 352 186" marker-end="url(#ar0)"/>
+    </g>
+    <g font-family="JetBrains Mono" font-size="11" fill="#9aa2ad">
+      <text x="270" y="75">uno</text><text x="610" y="75">varios / no sé cuántos</text><text x="88" y="172">sí</text><text x="310" y="172">no</text>
+    </g>
+  </svg></div>
+  <div class="box"><b class="k">Regla rápida para el examen</b>
+    ¿Sabes exactamente qué clase es el otro y solo hay uno? <b>Cast</b>. ¿Puede ser cualquier cosa? <b>Interface</b>. ¿Hay que avisar a varios de algo que ha pasado? <b>Dispatcher</b>.
+  </div>
+</section>
+
+<!-- 01 FRAMEWORK -->
+<section id="framework">
+  <h2><span class="tag">01</span>Gameplay Framework: quién es quién</h2>
+  <p>Saber qué clase hace qué te dice dónde poner cada cosa y cómo llegar a ella desde cualquier Blueprint.</p>
+  <div class="diag" role="img" aria-label="Clases del Gameplay Framework y cómo se relacionan">
+  <svg viewBox="0 0 900 300">
+    <defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9aa2ad"/></marker></defs>
+    <g font-family="IBM Plex Sans" font-size="13" fill="#e7e9ec" text-anchor="middle">
+      <rect x="20" y="10" width="860" height="40" rx="7" fill="#1d2a1f" stroke="#5fcf80"/><text x="450" y="35"><tspan font-weight="600">Game Instance</tspan> · vive toda la ejecución, sobrevive a Open Level · Get Game Instance</text>
+      <rect x="20" y="70" width="860" height="220" rx="9" fill="none" stroke="#343943" stroke-dasharray="5 4"/><text x="80" y="90" font-size="11" fill="#9aa2ad">NIVEL</text>
+      <rect x="320" y="90" width="260" height="50" rx="7" fill="#262a31" stroke="#f2b84b"/><text x="450" y="111" font-weight="600">Game Mode</text><text x="450" y="128" font-size="11" fill="#9aa2ad">reglas · solo servidor · Get Game Mode</text>
+      <rect x="40" y="190" width="200" height="50" rx="7" fill="#262a31" stroke="#3fb7e8"/><text x="140" y="211" font-weight="600">Player Controller</text><text x="140" y="228" font-size="11" fill="#9aa2ad">el jugador real, input</text>
+      <rect x="270" y="190" width="170" height="50" rx="7" fill="#262a31" stroke="#3fb7e8"/><text x="355" y="211" font-weight="600">Pawn / Character</text><text x="355" y="228" font-size="11" fill="#9aa2ad">el cuerpo poseído</text>
+      <rect x="470" y="190" width="170" height="50" rx="7" fill="#262a31" stroke="#9aa2ad"/><text x="555" y="211" font-weight="600">HUD / Widgets</text><text x="555" y="228" font-size="11" fill="#9aa2ad">interfaz en pantalla</text>
+      <rect x="670" y="190" width="190" height="50" rx="7" fill="#262a31" stroke="#9aa2ad"/><text x="765" y="211" font-weight="600">Game State / Player State</text><text x="765" y="228" font-size="11" fill="#9aa2ad">datos compartidos / por jugador</text>
+      <rect x="40" y="250" width="200" height="34" rx="7" fill="#262a31" stroke="#f2c94c"/><text x="140" y="272" font-weight="600">AIController (para la IA)</text>
+    </g>
+    <g stroke="#9aa2ad" stroke-width="1.5" fill="none">
+      <path d="M380 140 C 300 160, 170 165, 145 186" marker-end="url(#ar1)"/>
+      <path d="M430 140 V186" marker-end="url(#ar1)" transform="translate(-75 0)"/>
+      <path d="M480 140 C 500 160, 540 170, 552 186" marker-end="url(#ar1)"/>
+      <path d="M540 140 C 620 160, 740 165, 760 186" marker-end="url(#ar1)"/>
+      <path d="M240 215 H264" marker-end="url(#ar1)"/>
+      <path d="M240 267 C 300 267, 340 260, 350 244" marker-end="url(#ar1)" stroke-dasharray="4 3"/>
+    </g>
+    <g font-family="JetBrains Mono" font-size="10" fill="#9aa2ad"><text x="244" y="208">posee</text><text x="250" y="160">crea por defecto (Default Classes)</text></g>
+  </svg></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Clase</th><th>Para qué</th><th>Cómo llegar desde cualquier BP</th><th>Dónde se configura</th></tr></thead>
+    <tbody>
+      <tr><td>Actor</td><td>Cualquier cosa colocable en el nivel</td><td>Overlap, variable, Get Actor of Class</td><td>—</td></tr>
+      <tr><td>Pawn</td><td>Actor que se puede poseer (controlar)</td><td><code>Get Player Pawn</code></td><td>Game Mode → Default Pawn Class</td></tr>
+      <tr><td>Character</td><td>Pawn con cápsula, malla y Character Movement (andar, saltar)</td><td><code>Get Player Character</code> + Cast</td><td>Game Mode → Default Pawn Class</td></tr>
+      <tr><td>Player Controller</td><td>Representa al jugador: input, ratón, posesión</td><td><code>Get Player Controller</code></td><td>Game Mode → Player Controller Class</td></tr>
+      <tr><td>AIController</td><td>Cerebro de la IA: mueve, percibe, ejecuta BT</td><td><code>Get AI Controller</code> (Controlled Pawn)</td><td>Pawn → AI Controller Class</td></tr>
+      <tr><td>Game Mode</td><td>Reglas: puntuación, ganar/perder, respawn</td><td><code>Get Game Mode</code> + Cast</td><td>World Settings → GameMode Override / Project Settings → Maps &amp; Modes</td></tr>
+      <tr><td>Game Instance</td><td>Datos entre niveles (vidas, puntos totales)</td><td><code>Get Game Instance</code> + Cast</td><td>Project Settings → Maps &amp; Modes → Game Instance Class</td></tr>
+      <tr><td>Widget (UMG)</td><td>Menús, HUD, barras</td><td>Guardar el Return Value de Create Widget</td><td>Se crea con Create Widget</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box info"><b class="k">Ciclo de vida de un Actor</b> <b>Construction Script</b> (en el editor, al colocarlo o moverlo) → <b>BeginPlay</b> (al empezar o al spawnear) → <b>Tick</b> (cada frame) → <b>EndPlay / Destroyed</b>. En un Pawn con IA, <i>On Possess</i> del controller ocurre al poseerlo, normalmente justo antes del BeginPlay del pawn.</div>
+</section>
+
+<!-- 02 REFERENCIAS -->
+<section id="referencias">
+  <h2><span class="tag">02</span>Cómo conseguir la referencia</h2>
+  <p>Cast e Interfaces necesitan un pin <b>Target</b> u <b>Object</b>; los Dispatchers necesitan una referencia al emisor. Sin referencia, nada funciona. Todas las formas de conseguirla:</p>
+  <div class="cols">
+    <div class="card"><h4>Overlap / Hit</h4><p><code>OnComponentBeginOverlap</code> y <code>Event ActorBeginOverlap</code> dan <b>Other Actor</b>; <code>Event Hit</code> da <b>Other</b>. La más usada en examen.</p></div>
+    <div class="card"><h4>Get Player Character / Pawn / Controller</h4><p>Para llegar al jugador desde cualquier sitio. <code>Player Index 0</code>. Devuelve tipo genérico: hay que hacer Cast para usar sus variables.</p></div>
+    <div class="card"><h4>Variable Instance Editable</h4><p>Crea una variable del tipo del actor (p. ej. <code>BP_Palanca</code> → Object Reference), marca el <b>ojo</b> (Instance Editable) y asígnala en el nivel con el cuentagotas del panel Details.</p></div>
+    <div class="card"><h4>Get Actor of Class / Get All Actors of Class</h4><p>Busca en el nivel. Cómodo, pero recorre todos los actores: úsalo en BeginPlay y guarda el resultado. Variante <code>Get All Actors with Tag</code> si les pones Tags.</p></div>
+    <div class="card"><h4>Spawn Actor from Class</h4><p>El pin <b>Return Value</b> es la referencia al actor recién creado. Guárdalo con <i>Promote to Variable</i>.</p></div>
+    <div class="card"><h4>Line Trace</h4><p><code>Line Trace By Channel</code> → <code>Break Hit Result</code> → <b>Hit Actor</b>. Para "mirar algo y pulsar E" o disparar.</p></div>
+    <div class="card"><h4>Get Controlled Pawn / Get Controller</h4><p>Dentro de un AIController: <code>Get Controlled Pawn</code> (o el pin <i>Possessed Pawn</i> de On Possess). Dentro del Pawn: <code>Get Controller</code> o <code>Get AI Controller</code>.</p></div>
+    <div class="card"><h4>Expose on Spawn</h4><p>Marca la variable como <i>Instance Editable</i> + <i>Expose on Spawn</i> y aparece como pin en Spawn Actor. Así le pasas datos al crearlo (p. ej. el spawner se pasa a sí mismo).</p></div>
+    <div class="card"><h4>Get Owner / Instigator</h4><p>Al spawnear una bala, pon <i>Owner</i> o <i>Instigator</i> = Self. La bala sabe quién la disparó con <code>Get Owner</code>.</p></div>
+    <div class="card"><h4>Get Overlapping Actors</h4><p>Lista de actores que ahora mismo tocan este. Con <i>Class Filter</i> te devuelve solo los de una clase.</p></div>
+  </div>
+  <div class="box info"><b class="k">Is Valid</b> Antes de usar una referencia que puede estar vacía, pon <code>Is Valid</code> (el macro con el "?"). Evita el error <i>Accessed None trying to read property…</i> que sale en el Message Log al parar el Play.</div>
+</section>
+
+<!-- 03 CAST -->
+<section id="cast">
+  <h2><span class="tag">03</span>Cast To</h2>
+  <p>Un Cast pregunta: "¿este objeto genérico es en realidad un <code>BP_Jugador</code>?". Si sí, sale por arriba con el pin <b>As BP Jugador</b> y ya puedes leer sus variables y llamar a sus funciones. Si no, sale por <b>Cast Failed</b>.</p>
+
+  <h3><span class="ex">EJ 1</span>Trampa que quita vida</h3>
+  <figure class="gfig"><figcaption><b>BP_Trampa</b> · Event Graph</figcaption>
+    <div class="gwrap"><div class="graph" data-g="cast"></div></div></figure>
+  <ol class="steps">
+    <li><div>En la trampa: selecciona el componente de colisión (Box Collision) → en Details, botón <b>+</b> de <i>On Component Begin Overlap</i>.</div></li>
+    <li><div>Arrastra desde <b>Other Actor</b> y escribe <code>Cast To BP_Jugador</code>.</div></li>
+    <li><div>Desde <b>As BP Jugador</b> llama a la función <code>RecibirDaño</code> que creaste en el jugador (o haz Set de su variable Vida).</div></li>
+  </ol>
+
+  <h3><span class="ex">EJ 2</span>Moneda que suma al jugador y desaparece</h3>
+  <figure class="gfig"><figcaption><b>BP_Moneda</b> · leer y escribir una variable del jugador a través del Cast</figcaption>
+    <div class="gwrap"><div class="graph" data-g="coin"></div></div></figure>
+
+  <h3><span class="ex">EJ 3</span>Sumar puntos en el Game Mode al morir un enemigo</h3>
+  <figure class="gfig"><figcaption><b>BP_Enemigo</b> · Cast al Game Mode (siempre existe, no necesita variable)</figcaption>
+    <div class="gwrap"><div class="graph" data-g="castGM"></div></div></figure>
+
+  <div class="cols">
+    <div class="card"><h4>Pure Cast</h4><p>Clic derecho en el nodo Cast → <i>Convert to pure cast</i>: quita los pines de ejecución. Útil para leer un dato rápido, pero si falla devuelve None sin avisar.</p></div>
+    <div class="card"><h4>Guardar el Cast</h4><p>Si vas a usarlo mucho, haz el Cast una vez en BeginPlay y <i>Promote to Variable</i> el pin <b>As…</b>. No castees en Tick.</p></div>
+    <div class="card"><h4>Cast a la clase padre</h4><p>Si BP_Zombi y BP_Esqueleto heredan de BP_EnemigoBase, un <code>Cast To BP_EnemigoBase</code> funciona con los dos.</p></div>
+  </div>
+  <div class="box"><b class="k">Por qué Cast "pesa"</b> Al hacer Cast a una clase, el Blueprint que castea queda ligado a ella y la carga en memoria. Con 2 o 3 casts no pasa nada; en examen se valora usar Interface cuando el receptor puede ser de varias clases.</div>
+</section>
+
+<!-- 04 INTERFACES -->
+<section id="interfaces">
+  <h2><span class="tag">04</span>Blueprint Interfaces</h2>
+  <p>Una interfaz es una <b>lista de funciones sin código</b>. Cada Blueprint que la implementa decide qué hacer con cada función. El que llama no necesita saber la clase: manda un <b>Message</b> a cualquier Actor.</p>
+
+  <h3>Montarla paso a paso</h3>
+  <ol class="steps">
+    <li><div>Content Browser → clic derecho → <b>Blueprint → Blueprint Interface</b>. Nómbrala <code>BPI_Interactuable</code>.</div></li>
+    <li><div>Dentro, renombra la función por defecto a <code>Interactuar</code>. Añade inputs si quieres (p. ej. <code>Quien</code>, tipo Actor). <b>Compila y guarda.</b> El grafo no deja escribir nodos: es normal.</div></li>
+    <li><div>En cada receptor (BP_Puerta, BP_Cofre…): <b>Class Settings</b> → <i>Interfaces</i> → <b>Implemented Interfaces → Add</b> → <code>BPI_Interactuable</code>. Compila.</div></li>
+    <li><div>En el panel My Blueprint aparece la carpeta <i>Interfaces</i>. Doble clic en <code>Interactuar</code> (o clic derecho en el grafo → <code>Event Interactuar</code>) y programa lo que hace.</div></li>
+    <li><div>En el emisor, desde la referencia, busca <code>Interactuar (Message)</code>, el nodo con el icono de sobre. Conecta el Target.</div></li>
+  </ol>
+
+  <h3><span class="ex">EJ 4</span>Pulsar E con lo que tengo al lado</h3>
+  <figure class="gfig"><figcaption><b>BP_Jugador</b> · el emisor · manda el mensaje a todo lo que solapa</figcaption>
+    <div class="gwrap"><div class="graph" data-g="bpiSend"></div></div></figure>
+  <figure class="gfig"><figcaption><b>BP_Puerta</b> · el receptor · implementa BPI_Interactuable</figcaption>
+    <div class="gwrap"><div class="graph" data-g="bpiRecv"></div></div></figure>
+
+  <h3><span class="ex">EJ 5</span>Pulsar E con lo que estoy mirando (Line Trace)</h3>
+  <figure class="gfig"><figcaption><b>BP_Jugador</b> · rayo de 300 unidades desde la cámara</figcaption>
+    <div class="gwrap"><div class="graph" data-g="bpiTrace"></div></div></figure>
+  <p>Para depurar, pon <b>Draw Debug Type = For Duration</b> en el Line Trace: verás la línea roja/verde en el juego.</p>
+
+  <h3><span class="ex">EJ 6</span>Interfaz que devuelve un valor</h3>
+  <p>Función de la interfaz <code>ObtenerNombre</code> con un <b>output</b> String. Como tiene output, en el receptor no es un evento: es una función con su propio grafo.</p>
+  <figure class="gfig"><figcaption><b>BP_Jugador</b> · quien pregunta</figcaption>
+    <div class="gwrap"><div class="graph" data-g="bpiRetCall"></div></div></figure>
+  <figure class="gfig"><figcaption><b>BP_Cofre</b> · función ObtenerNombre (en la carpeta Interfaces de My Blueprint)</figcaption>
+    <div class="gwrap"><div class="graph" data-g="bpiRetImpl"></div></div></figure>
+
+  <h3><span class="ex">EJ 7</span>Mostrar "Pulsa E" solo con objetos interactuables</h3>
+  <figure class="gfig"><figcaption><b>BP_Jugador</b> · Does Implement Interface comprueba sin llamar</figcaption>
+    <div class="gwrap"><div class="graph" data-g="doesImpl"></div></div></figure>
+
+  <h3><span class="ex">EJ 8</span>BPI_Dañable: enemigos, barriles y cajas reciben daño</h3>
+  <p>El arma manda <code>RecibirDaño (Message)</code> a lo que golpea. Cada clase lo implementa a su manera: el enemigo resta vida, el barril explota, la caja se rompe.</p>
+  <figure class="gfig"><figcaption><b>BP_Enemigo</b> · Event RecibirDaño (de BPI_Dañable)</figcaption>
+    <div class="gwrap"><div class="graph" data-g="bpiDmg"></div></div></figure>
+
+  <div class="cols">
+    <div class="card"><h4>Evento o función</h4><p>Si la función de la interfaz <b>no tiene outputs</b>, en el receptor aparece como <b>Event</b> (rojo). Si <b>tiene outputs</b>, aparece como <b>función</b> que se abre en su propio grafo.</p></div>
+    <div class="card"><h4>Message vs llamada normal</h4><p>El nodo con sobre (Message) acepta cualquier Actor y no falla si no implementa la interfaz: no hace nada. Si devuelve un valor y el actor no la implementa, devuelve el valor por defecto (0, false, vacío).</p></div>
+    <div class="card"><h4>Does Implement Interface</h4><p>Devuelve un Boolean. Úsalo con un Branch si quieres saber si el actor es interactuable antes de llamar.</p></div>
+    <div class="card"><h4>Interfaz en el propio BP</h4><p>Un BP puede implementar varias interfaces. Y una interfaz puede tener varias funciones (Interactuar, Resaltar, ObtenerNombre…).</p></div>
+  </div>
+  <div class="box bad"><b class="k">Fallo típico</b> Olvidar añadir la interfaz en <i>Class Settings</i> del receptor, o no compilar la interfaz después de editarla. El mensaje se manda pero nadie lo ejecuta.</div>
+</section>
+
+<!-- 05 DISPATCHERS -->
+<section id="dispatchers">
+  <h2><span class="tag">05</span>Event Dispatchers</h2>
+  <p>Un Event Dispatcher es un "aviso" que el emisor lanza con <b>Call</b>. Los receptores, que tienen una referencia al emisor, se apuntan con <b>Bind Event to…</b> y conectan un Custom Event que se ejecutará cada vez que se lance.</p>
+  <div class="cols">
+    <div class="card"><h4>Emisor: crear y llamar</h4><p>My Blueprint → <i>Event Dispatchers</i> → <b>+</b> → <code>OnActivada</code>. En Details puedes darle inputs (p. ej. un float). Arrástralo al grafo → <b>Call</b>.</p></div>
+    <div class="card"><h4>Receptor: suscribirse</h4><p>Con una referencia al emisor, arrastra y busca <code>Bind Event to OnActivada</code>. Del pin rojo <b>Event</b> saca un <i>Custom Event</i> (se crea con la misma firma).</p></div>
+    <div class="card"><h4>Cuándo hacer el Bind</h4><p>Normalmente en <b>BeginPlay</b> del receptor, o justo después de spawnear al emisor. Tiene que pasar <b>antes</b> del Call; si no, el aviso se pierde.</p></div>
+  </div>
+
+  <h3><span class="ex">EJ 9</span>Una palanca, varias puertas</h3>
+  <figure class="gfig"><figcaption><b>BP_Palanca</b> · el emisor · no sabe cuántas puertas hay</figcaption>
+    <div class="gwrap"><div class="graph" data-g="dispSend"></div></div></figure>
+  <figure class="gfig"><figcaption><b>BP_Puerta</b> · el receptor · PalancaRef es una variable Instance Editable asignada en el nivel</figcaption>
+    <div class="gwrap"><div class="graph" data-g="dispRecv"></div></div></figure>
+
+  <h3><span class="ex">EJ 10</span>Dispatcher con parámetro: la vida del jugador</h3>
+  <figure class="gfig"><figcaption><b>BP_Jugador</b> · al recibir daño avisa con la vida nueva (dispatcher OnVidaCambiada con input NuevaVida: float)</figcaption>
+    <div class="gwrap"><div class="graph" data-g="dispHP"></div></div></figure>
+  <figure class="gfig"><figcaption><b>WBP_HUD</b> · el widget se suscribe al crearse y actualiza la barra</figcaption>
+    <div class="gwrap"><div class="graph" data-g="dispWidget"></div></div></figure>
+
+  <h3><span class="ex">EJ 11</span>Abrir la puerta cuando mueran todos los enemigos spawneados</h3>
+  <p>Cada enemigo tiene un dispatcher <code>OnMuerto</code> que llama antes de <code>Destroy Actor</code>. El spawner se suscribe a cada enemigo justo después de crearlo, usando el Return Value del Spawn.</p>
+  <figure class="gfig"><figcaption><b>BP_Spawner</b> · Bind a cada enemigo nuevo; cuenta muertes</figcaption>
+    <div class="gwrap"><div class="graph" data-g="dispSpawn"></div></div></figure>
+
+  <h3>Nodos del dispatcher (al arrastrarlo al grafo)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Nodo</th><th>Lo usa</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td>Call</td><td>Emisor</td><td>Lanza el aviso a todos los suscritos, con los parámetros que tenga.</td></tr>
+      <tr><td>Bind</td><td>Receptor</td><td>Suscribe un evento. Necesita Target (el emisor) y un evento rojo.</td></tr>
+      <tr><td>Assign</td><td>Receptor</td><td>Bind + crea el Custom Event a la vez. Atajo.</td></tr>
+      <tr><td>Unbind / Unbind All</td><td>Receptor / Emisor</td><td>Deja de escuchar (por ejemplo, cuando el receptor muere).</td></tr>
+      <tr><td>Event</td><td>Receptor</td><td>Crea un evento con la firma del dispatcher.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cols">
+    <div class="card"><h4>Dispatchers del motor</h4><p>Los eventos de componentes que añades con <b>+</b> en Details (<i>On Component Begin Overlap</i>, <i>On Clicked</i> de un botón de widget…) son dispatchers ya hechos. Puedes hacer <code>Bind Event to On Component Begin Overlap</code> desde otro BP.</p></div>
+    <div class="card"><h4>Botones de widget</h4><p>En el Designer, selecciona el botón → Details → <b>On Clicked +</b>. Es exactamente el mismo mecanismo.</p></div>
+    <div class="card"><h4>Dispatcher en Level Blueprint</h4><p>En el Level Blueprint, selecciona el actor en el nivel, clic derecho en el grafo → aparecen sus dispatchers como <code>Add On… </code>. Rápido para un examen.</p></div>
+  </div>
+  <div class="box bad"><b class="k">Confusión típica</b> En el dispatcher es el <b>receptor</b> el que necesita la referencia al emisor. En Cast e Interface es al revés: el emisor necesita la referencia al receptor.</div>
+</section>
+
+<!-- 06 UI -->
+<section id="ui">
+  <h2><span class="tag">06</span>Comunicación con la UI (UMG)</h2>
+  <p>Los widgets son Blueprints como los demás: se comunican con referencias, Casts, interfaces y dispatchers.</p>
+  <h3><span class="ex">EJ 12</span>Crear el HUD y guardar su referencia</h3>
+  <figure class="gfig"><figcaption><b>BP_Jugador</b> · Event BeginPlay</figcaption>
+    <div class="gwrap"><div class="graph" data-g="widget"></div></div></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Dirección</th><th>Cómo</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td>Juego → Widget</td><td>Guardar el Return Value de Create Widget y llamar a una función del widget</td><td><code>HUDRef → ActualizarMonedas(5)</code></td></tr>
+      <tr><td>Juego → Widget</td><td>Dispatcher del jugador al que el widget se suscribe</td><td>EJ 10 (barra de vida)</td></tr>
+      <tr><td>Widget → Juego</td><td><code>Get Owning Player Pawn</code> o <code>Get Player Character</code> + Cast</td><td>Botón "Curar" que llama a Curar() del jugador</td></tr>
+      <tr><td>Widget lee datos</td><td>Binding (botón <i>Bind</i> junto a Text/Percent en Details)</td><td>Texto que muestra la munición. Se evalúa cada frame: cómodo pero menos eficiente</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cols">
+    <div class="card"><h4>Menú de pausa / Game Over</h4><p><code>Create Widget</code> → <code>Add to Viewport</code> → <code>Set Show Mouse Cursor</code> (true) → <code>Set Input Mode UI Only</code>. Para pausar: <code>Set Game Paused</code>. Al cerrar: <code>Remove from Parent</code> + <code>Set Input Mode Game Only</code>.</p></div>
+    <div class="card"><h4>Texto variable</h4><p>Marca el Text como <b>Is Variable</b> en el Designer para poder hacer <code>SetText</code> desde el grafo. Para números: <code>To Text (Integer)</code>.</p></div>
+    <div class="card"><h4>Widget en el mundo</h4><p>Componente <b>Widget</b> en un Actor (barra de vida encima del enemigo). Space = Screen para que siempre mire a cámara. Se llega al widget con <code>Get User Widget Object</code> + Cast.</p></div>
+  </div>
+</section>
+
+<!-- 07 MISMO CASO -->
+<section id="mismo">
+  <h2><span class="tag">07</span>El mismo caso con 3 soluciones</h2>
+  <p>Pregunta típica: "un botón en el suelo enciende una luz". Saber hacerlo de las tres maneras y explicar la diferencia demuestra que entiendes la comunicación.</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Cast / referencia</th><th>Interface</th><th>Event Dispatcher</th></tr></thead>
+    <tbody>
+      <tr><td>En BP_Boton</td><td>Variable <code>LuzRef</code> (BP_Luz, Instance Editable). Overlap → <code>LuzRef → Encender</code></td><td>Variable <code>Objetivo</code> (Actor, Instance Editable). Overlap → <code>Activar (Message)</code> Target = Objetivo</td><td>Dispatcher <code>OnPulsado</code>. Overlap → <code>Call OnPulsado</code></td></tr>
+      <tr><td>En BP_Luz</td><td>Función <code>Encender</code></td><td>Implementa BPI_Activable → Event Activar → Toggle Visibility</td><td>Variable <code>BotonRef</code>. BeginPlay → Bind Event to OnPulsado → Custom Event → Toggle</td></tr>
+      <tr><td>Quién conoce a quién</td><td>Botón conoce a la Luz</td><td>Botón conoce un Actor cualquiera</td><td>Luz conoce al Botón</td></tr>
+      <tr><td>Si mañana el botón también abre una puerta</td><td>Hay que cambiar el botón</td><td>Basta con que la puerta implemente la interfaz (pero un solo objetivo por variable; usa un array)</td><td>La puerta se suscribe sola; el botón no cambia</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 08 IA BASE -->
+<section id="ia-base">
+  <h2><span class="tag">08</span>Piezas de la IA y NavMesh</h2>
+  <p>Para que un enemigo se mueva solo necesitas cuatro cosas. Si falta una, el personaje se queda quieto sin dar error.</p>
+  <div class="cols">
+    <div class="card"><h4><i class="dot" style="background:var(--ok)"></i>1. Nav Mesh Bounds Volume</h4><p>Place Actors → Volumes → <b>Nav Mesh Bounds Volume</b>. Escálalo para cubrir el suelo. Pulsa <kbd>P</kbd> en el viewport: lo verde es transitable.</p></div>
+    <div class="card"><h4><i class="dot" style="background:var(--obj)"></i>2. Character con IA</h4><p>Un Blueprint de clase <b>Character</b> (trae Character Movement). En Class Defaults: <b>AI Controller Class</b> = tu controller.</p></div>
+    <div class="card"><h4><i class="dot" style="background:var(--vec)"></i>3. AI Controller</h4><p>Blueprint de clase <b>AIController</b>: el "cerebro". Aquí va <code>Run Behavior Tree</code> y suele ir la percepción.</p></div>
+    <div class="card"><h4><i class="dot" style="background:var(--bool)"></i>4. Auto Possess AI</h4><p>En Class Defaults del Character: <b>Placed in World or Spawned</b> si lo creas con Spawn Actor. Por defecto solo posee los colocados en el mapa.</p></div>
+  </div>
+
+  <div class="diag" role="img" aria-label="Relación entre AIController, Character, Behavior Tree, Blackboard y NavMesh">
+  <svg viewBox="0 0 900 170">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9aa2ad"/></marker></defs>
+    <g font-family="IBM Plex Sans" font-size="13" fill="#e7e9ec">
+      <rect x="10" y="55" width="170" height="60" rx="7" fill="#262a31" stroke="#f2c94c"/><text x="95" y="80" text-anchor="middle" font-weight="600">AIController</text><text x="95" y="99" text-anchor="middle" fill="#9aa2ad" font-size="11.5">el cerebro</text>
+      <rect x="260" y="55" width="170" height="60" rx="7" fill="#262a31" stroke="#3fb7e8"/><text x="345" y="80" text-anchor="middle" font-weight="600">BP_Enemigo</text><text x="345" y="99" text-anchor="middle" fill="#9aa2ad" font-size="11.5">Character (el cuerpo)</text>
+      <rect x="510" y="10" width="170" height="54" rx="7" fill="#262a31" stroke="#a77bd0"/><text x="595" y="33" text-anchor="middle" font-weight="600">BT_Enemigo</text><text x="595" y="51" text-anchor="middle" fill="#9aa2ad" font-size="11.5">Behavior Tree: decide</text>
+      <rect x="510" y="106" width="170" height="54" rx="7" fill="#262a31" stroke="#2fd3b0"/><text x="595" y="129" text-anchor="middle" font-weight="600">BB_Enemigo</text><text x="595" y="147" text-anchor="middle" fill="#9aa2ad" font-size="11.5">Blackboard: memoria</text>
+      <rect x="740" y="55" width="150" height="60" rx="7" fill="#262a31" stroke="#5fcf80"/><text x="815" y="80" text-anchor="middle" font-weight="600">NavMesh</text><text x="815" y="99" text-anchor="middle" fill="#9aa2ad" font-size="11.5">por dónde se puede ir</text>
+    </g>
+    <g stroke="#9aa2ad" stroke-width="1.8" fill="none">
+      <path d="M180 85 H254" marker-end="url(#ar)"/>
+      <path d="M180 70 C 300 0, 420 30, 504 37" marker-end="url(#ar)"/>
+      <path d="M595 64 V100" marker-end="url(#ar)" stroke-dasharray="4 3"/>
+      <path d="M430 85 C 600 85, 640 85, 734 85" marker-end="url(#ar)" stroke-dasharray="4 3"/>
+    </g>
+    <g font-family="JetBrains Mono" font-size="10.5" fill="#9aa2ad">
+      <text x="186" y="80">possess</text><text x="300" y="20">Run Behavior Tree</text><text x="602" y="88">lee/escribe</text><text x="440" y="78">se mueve sobre</text>
+    </g>
+  </svg></div>
+
+  <h3>Que el giro quede natural</h3>
+  <p>En el Character (Class Defaults) desmarca <b>Use Controller Rotation Yaw</b>, y en <i>Character Movement</i> marca <b>Orient Rotation to Movement</b>. Así mira hacia donde camina. Si gira a tirones, marca <b>Use Controller Desired Rotation</b> y baja <i>Rotation Rate</i>. La velocidad se cambia con <code>Character Movement → Set Max Walk Speed</code> (p. ej. 200 patrullando, 500 persiguiendo).</p>
+  <p>La animación de andar funciona sola si el Animation Blueprint usa la velocidad (<code>Get Velocity → Vector Length</code>) en un Blend Space: la IA usa el mismo ABP que el jugador.</p>
+
+  <h3>NavMesh: lo que puede caer</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Herramienta</th><th>Para qué</th><th>Detalle</th></tr></thead>
+    <tbody>
+      <tr><td>Nav Mesh Bounds Volume</td><td>Zona donde se genera la navegación</td><td>Puedes tener varios. Pulsa <kbd>P</kbd> para verla.</td></tr>
+      <tr><td>RecastNavMesh-Default</td><td>Actor que aparece en el Outliner con la configuración</td><td>Agent Radius / Height / Max Step Height / Max Slope.</td></tr>
+      <tr><td>Runtime Generation: Dynamic</td><td>Que el NavMesh se recalcule si se mueven obstáculos</td><td>Project Settings → Navigation Mesh → Runtime Generation. Imprescindible si spawneas paredes o abres puertas que bloquean.</td></tr>
+      <tr><td>Nav Modifier Volume</td><td>Marcar zonas como prohibidas o caras</td><td>Area Class = NavArea_Null (no pasa) u Obstacle (evita si puede).</td></tr>
+      <tr><td>Nav Link Proxy</td><td>Conectar zonas separadas (saltar un hueco, bajar de un saliente)</td><td>Dos puntos (izquierda / derecha) y dirección.</td></tr>
+      <tr><td>Can Ever Affect Navigation</td><td>Que un objeto haga agujero en el NavMesh o no</td><td>En el componente de colisión. Desmárcalo en objetos pequeños que no deben bloquear.</td></tr>
+      <tr><td>Avoidance (RVO)</td><td>Que los enemigos no se choquen entre sí</td><td>Character Movement → <b>Use RVOAvoidance</b>. Alternativa: Detour Crowd AI Controller.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 09 MOVE TO -->
+<section id="moveto">
+  <h2><span class="tag">09</span>Mover personajes con IA</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Nodo</th><th>Dónde</th><th>Para qué</th><th>Ojo</th></tr></thead>
+    <tbody>
+      <tr><td>AI Move To</td><td>Cualquier BP</td><td>Mover un Pawn a un punto o a un actor. Tiene salidas <b>On Success</b> y <b>On Fail</b>.</td><td>Es asíncrono: el pin de arriba sale <b>al instante</b>; lo que va después de llegar se conecta a On Success.</td></tr>
+      <tr><td>Move to Location / Move to Actor</td><td>AIController</td><td>Lo mismo, llamado sobre el controller.</td><td>Para saber cuándo llega: evento <i>On Move Completed</i>.</td></tr>
+      <tr><td>Simple Move to Location / Actor</td><td>Cualquier BP</td><td>Mover sin respuesta (también funciona con el jugador, para click-to-move).</td><td>No avisa al llegar.</td></tr>
+      <tr><td>Get Random Location in Navigable Radius</td><td>Cualquier BP</td><td>Punto aleatorio dentro del NavMesh alrededor de un origen.</td><td>Variante <i>Get Random Reachable Point in Radius</i>: garantiza que hay camino.</td></tr>
+      <tr><td>Project Point to Navigation</td><td>Cualquier BP</td><td>Ajusta un punto calculado al NavMesh más cercano.</td><td>Útil al huir: el punto calculado puede caer fuera.</td></tr>
+      <tr><td>Stop Movement</td><td>Controller</td><td>Parar en seco (por ejemplo al atacar).</td><td></td></tr>
+      <tr><td>Add Movement Input</td><td>Pawn</td><td>Mover "a mano" en una dirección, sin NavMesh.</td><td>Es lo que usa el jugador. Sirve para IA muy simple (ir recto hacia algo).</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box"><b class="k">Acceptance Radius</b> Distancia a la que se considera "he llegado". Si persigues al jugador con 0, intentará meterse dentro de él. Pon 50–150. <b>Stop on Overlap</b> (en Move to Actor) cuenta el radio de la cápsula.</div>
+
+  <h3><span class="ex">EJ 13</span>Patrulla aleatoria</h3>
+  <p>Un Custom Event que se llama a sí mismo cuando termina. Llámalo una vez desde <code>Event BeginPlay</code>.</p>
+  <figure class="gfig"><figcaption><b>BP_Enemigo</b> · Event Graph</figcaption>
+    <div class="gwrap"><div class="graph" data-g="patrol"></div></div></figure>
+
+  <h3><span class="ex">EJ 14</span>Patrulla entre puntos fijos</h3>
+  <ol class="steps">
+    <li><div>En BP_Enemigo crea una variable <code>Puntos</code>: tipo <b>Target Point</b> (Object Reference), conviértela en <b>Array</b> (icono de cuadrícula junto al tipo) y márcala Instance Editable.</div></li>
+    <li><div>Coloca Target Points en el nivel (Place Actors → Basic) y añádelos al array desde Details de cada enemigo con el cuentagotas.</div></li>
+    <li><div>Variable <code>Indice</code> (Integer, empieza en 0).</div></li>
+  </ol>
+  <figure class="gfig"><figcaption><b>BP_Enemigo</b> · el % (módulo) hace que tras el último punto vuelva al 0</figcaption>
+    <div class="gwrap"><div class="graph" data-g="patrolPts"></div></div></figure>
+  <p>Variante "ida y vuelta" (0-1-2-1-0): guarda una variable <code>Direccion</code> (+1 / −1) y dale la vuelta al llegar a un extremo. Variante aleatoria: <code>Random Integer in Range (0, Length − 1)</code>.</p>
+
+  <h3><span class="ex">EJ 15</span>Perseguir al jugador con un Timer</h3>
+  <figure class="gfig"><figcaption><b>BP_Enemigo</b> · recalcula la ruta cada 0.5 s, no cada frame</figcaption>
+    <div class="gwrap"><div class="graph" data-g="chase"></div></div></figure>
+  <p>Para dejar de perseguir: guarda el <b>Return Value</b> (Timer Handle) en una variable y llama a <code>Clear and Invalidate Timer by Handle</code>.</p>
+  <div class="box bad"><b class="k">No hagas esto</b> Llamar a <code>AI Move To</code> en <i>Event Tick</i>. Recalcula la ruta 60 veces por segundo y el personaje se atasca.</div>
+
+  <h3><span class="ex">EJ 16</span>Huir del jugador</h3>
+  <p>La dirección de huida es <b>MiPosición − PosJugador</b>, normalizada y multiplicada por la distancia que quieras.</p>
+  <figure class="gfig"><figcaption><b>BP_Gallina</b> · calcula un punto opuesto al jugador y lo ajusta al NavMesh</figcaption>
+    <div class="gwrap"><div class="graph" data-g="flee"></div></div></figure>
+
+  <h3>Más comportamientos típicos</h3>
+  <div class="cols">
+    <div class="card"><h4>Compañero que te sigue</h4><p><code>AI Move To</code> con Target Actor = jugador y <b>Acceptance Radius 200</b>, repetido por timer. Así se para a tu lado y no te empuja.</p></div>
+    <div class="card"><h4>Ir a un sitio al pulsar una tecla</h4><p>Variable <code>Destino</code> (Target Point, Instance Editable) → <code>AI Move To</code> con Target Actor = Destino.</p></div>
+    <div class="card"><h4>Click para mover (estilo RTS)</h4><p>En el Player Controller: <code>Get Hit Result Under Cursor by Channel</code> → Location → <code>Simple Move to Location</code> (Controller = self) o AI Move To al pawn seleccionado.</p></div>
+    <div class="card"><h4>Esperar y volver al inicio</h4><p>Guarda <code>Get Actor Location</code> en BeginPlay en <code>PosInicial</code>. Cuando pierda al jugador, AI Move To a PosInicial.</p></div>
+  </div>
+</section>
+
+<!-- 10 ESTADOS -->
+<section id="estados">
+  <h2><span class="tag">10</span>IA con estados (Enum + Switch)</h2>
+  <p>Alternativa al Behavior Tree, muy habitual en clase: una variable <b>Enum</b> con el estado actual y un <b>Switch on Enum</b> que decide qué hacer.</p>
+  <ol class="steps">
+    <li><div>Content Browser → Blueprint → <b>Enumeration</b> → <code>E_EstadoIA</code> con valores <i>Patrulla, Persecucion, Ataque</i>.</div></li>
+    <li><div>En BP_Enemigo variable <code>Estado</code> de tipo E_EstadoIA.</div></li>
+    <li><div>Un timer (0.2 s, looping) llama a <code>PensarIA</code>, que actualiza el estado según la distancia y luego actúa.</div></li>
+  </ol>
+  <figure class="gfig"><figcaption><b>BP_Enemigo</b> · cada rama ejecuta un comportamiento</figcaption>
+    <div class="gwrap"><div class="graph" data-g="enumFSM"></div></div></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Estado</th><th>Entra cuando</th><th>Hace</th><th>Velocidad</th></tr></thead>
+    <tbody>
+      <tr><td>Patrulla</td><td>No ve al jugador / lo pierde</td><td>EJ 13 o 14</td><td>200</td></tr>
+      <tr><td>Persecucion</td><td>Lo ve y distancia &gt; 150</td><td>AI Move To al jugador</td><td>500</td></tr>
+      <tr><td>Ataque</td><td>Distancia ≤ 150</td><td>Stop Movement, montage, Apply Damage, cooldown</td><td>0</td></tr>
+    </tbody>
+  </table></div>
+  <p>Distancia: <code>Get Distance To</code> (Target = Self, Other Actor = jugador). Para comparar: <code>&lt;=</code> → Branch. Para cambiar de estado: <code>SET Estado</code> y elegir el valor en el desplegable.</p>
+</section>
+
+<!-- 11 PERCEPCION -->
+<section id="percepcion">
+  <h2><span class="tag">11</span>Que la IA vea y oiga al jugador</h2>
+  <div class="cols">
+    <div class="card"><h4>AI Perception (la actual)</h4><p>Componente <b>AIPerception</b> (mejor en el AIController). En Details: <i>Senses Config → + AI Sight config</i>. Ajusta Sight Radius, Lose Sight Radius y Peripheral Vision Half Angle.</p><p><b>Clave:</b> en <i>Detection by Affiliation</i> marca <b>Enemies, Neutrals y Friendlies</b>. Si no, no detecta al jugador.</p></div>
+    <div class="card"><h4>Pawn Sensing (antigua)</h4><p>Componente <b>PawnSensing</b> en el Character. Eventos <code>On See Pawn</code> y <code>On Hear Noise</code>. Más simple, sin evento de "lo he perdido" (se simula con un timer). Si en clase lo usasteis, sirve igual.</p></div>
+    <div class="card"><h4>Depurar</h4><p>En Play pulsa <kbd>'</kbd> (apóstrofo) para el AI Debugger y luego <kbd>4</kbd> del teclado numérico para ver la percepción (esferas verdes = visto). Con el BT abierto durante el Play ves qué rama está activa.</p></div>
+  </div>
+
+  <h3><span class="ex">EJ 17</span>AI Perception: ve → persigue, lo pierde → patrulla</h3>
+  <figure class="gfig"><figcaption><b>BP_Enemigo</b> (si el componente está en el pawn)</figcaption>
+    <div class="gwrap"><div class="graph" data-g="percep"></div></div></figure>
+  <p><b>Successfully Sensed</b> es true cuando lo acaba de ver y false cuando lo pierde. Si hay otros pawns, añade un <code>Cast To BP_Jugador</code> sobre <b>Actor</b>. Si el evento está en el AIController, el Pawn de AI Move To es <code>Get Controlled Pawn</code>, no Self.</p>
+
+  <h3><span class="ex">EJ 18</span>Pawn Sensing: al ver al jugador, correr hacia él</h3>
+  <figure class="gfig"><figcaption><b>BP_Enemigo</b> · componente PawnSensing</figcaption>
+    <div class="gwrap"><div class="graph" data-g="sensing"></div></div></figure>
+
+  <h3><span class="ex">EJ 19</span>Oído: el jugador hace ruido al disparar</h3>
+  <ol class="steps">
+    <li><div>En AIPerception añade <b>AI Hearing config</b> (Hearing Range, afiliación con las 3 casillas).</div></li>
+    <li><div>En el jugador, cuando dispara o corre, <code>Report Noise Event</code>.</div></li>
+    <li><div>En On Target Perception Updated, distingue el sentido con <code>Get Sense Class for Stimulus</code> (== AISense_Hearing) y ve a <b>Stimulus Location</b>, no al Actor.</div></li>
+  </ol>
+  <figure class="gfig"><figcaption><b>BP_Jugador</b> · emitir ruido</figcaption>
+    <div class="gwrap"><div class="graph" data-g="noise"></div></div></figure>
+  <div class="box info"><b class="k">Pawn Sensing y ruido</b> Con Pawn Sensing el emisor necesita un componente <b>Pawn Noise Emitter</b> y el nodo <code>Make Noise</code>; el receptor usa <code>On Hear Noise</code>.</div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Ajuste de AI Sight</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td>Sight Radius</td><td>Distancia a la que empieza a ver (p. ej. 1500).</td></tr>
+      <tr><td>Lose Sight Radius</td><td>Distancia a la que lo pierde. Debe ser mayor que Sight Radius.</td></tr>
+      <tr><td>Peripheral Vision Half Angle</td><td>Mitad del cono de visión (90 = ve 180° delante).</td></tr>
+      <tr><td>Max Age</td><td>Segundos que recuerda el estímulo (0 = para siempre).</td></tr>
+      <tr><td>Dominant Sense</td><td>Sentido principal para Get Actors Perception.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 12 ATAQUE -->
+<section id="ataque">
+  <h2><span class="tag">12</span>Atacar y mirar al jugador</h2>
+  <h3><span class="ex">EJ 20</span>Atacar si está cerca</h3>
+  <figure class="gfig"><figcaption><b>BP_Enemigo</b> · Custom Event Atacar (llamado por timer o desde el estado Ataque)</figcaption>
+    <div class="gwrap"><div class="graph" data-g="attack"></div></div></figure>
+  <div class="cols">
+    <div class="card"><h4>Cooldown</h4><p>Variable bool <code>PuedeAtacar</code>. Branch al inicio; al atacar ponla a false y con <code>Delay 1.5</code> (o un Timer) vuelve a true. También vale <code>Do Once</code> + Reset.</p></div>
+    <div class="card"><h4>Mirar al jugador</h4><p>En el AIController: <code>Set Focus</code> (New Focus = jugador). Para dejar de mirar: <code>Clear Focus</code>. Requiere <i>Use Controller Desired Rotation</i> en Character Movement o Use Controller Rotation Yaw.</p></div>
+    <div class="card"><h4>Girar a mano</h4><p><code>Find Look at Rotation</code> (Start = mi posición, Target = jugador) → quedarte con el Yaw → <code>Set Actor Rotation</code> (o <code>RInterp To</code> para suavizar).</p></div>
+    <div class="card"><h4>Disparar un proyectil</h4><p><code>Spawn Actor from Class</code> BP_Bala en un Arrow component; la bala tiene <b>Projectile Movement</b> y en su Hit hace Apply Damage y Destroy.</p></div>
+  </div>
+</section>
+
+<!-- 13 BT -->
+<section id="bt">
+  <h2><span class="tag">13</span>Behavior Tree y Blackboard</h2>
+  <p>Para IA con varios estados se usa un Behavior Tree. El <b>Blackboard</b> guarda las variables (keys) y el <b>Behavior Tree</b> decide qué hacer leyéndolas. Se lee de <b>arriba abajo y de izquierda a derecha</b>: la rama de la izquierda tiene prioridad (el número de orden aparece en la esquina de cada nodo).</p>
+
+  <div class="bt" role="img" aria-label="Árbol: Root, Selector, rama Atacar, rama Perseguir, rama Patrullar">
+    <ul><li><div class="bn root"><b>ROOT</b><small>BB_Enemigo</small></div>
+      <ul><li><div class="bn sel"><b>Selector</b><small>prueba hijos hasta que uno funcione</small><span class="svc">Service: BTS_Distancia (0.3 s)</span></div>
+        <ul>
+          <li><div class="bn seq"><span class="deco">Distancia &lt;= 150 · Aborts Both</span><b>Sequence · Atacar</b><small>prioridad 1</small></div>
+            <ul>
+              <li><div class="bn task"><b>Rotate to face BB entry</b><small>Objetivo</small></div></li>
+              <li><div class="bn task"><b>BTT_Atacar</b><small>montage + daño</small></div></li>
+              <li><div class="bn task"><b>Wait</b><small>1.0 s</small></div></li>
+            </ul></li>
+          <li><div class="bn seq"><span class="deco">Objetivo Is Set · Aborts Both</span><b>Sequence · Perseguir</b><small>prioridad 2</small></div>
+            <ul>
+              <li><div class="bn task"><b>Move To</b><small>Key: Objetivo</small></div></li>
+            </ul></li>
+          <li><div class="bn seq"><b>Sequence · Patrullar</b><small>si no hay objetivo</small></div>
+            <ul>
+              <li><div class="bn task"><b>BTT_PuntoAleatorio</b><small>escribe PuntoDestino</small></div></li>
+              <li><div class="bn task"><b>Move To</b><small>Key: PuntoDestino</small></div></li>
+              <li><div class="bn task"><b>Wait</b><small>2.0 s ± 1</small></div></li>
+            </ul></li>
+        </ul></li></ul></li></ul>
+  </div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Pieza</th><th>Aspecto</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td>Selector</td><td>Composite</td><td>Ejecuta hijos de izquierda a derecha y <b>para en el primero que tenga éxito</b>. Es un "O".</td></tr>
+      <tr><td>Sequence</td><td>Composite</td><td>Ejecuta hijos en orden y <b>para en el primero que falle</b>. Es un "Y".</td></tr>
+      <tr><td>Simple Parallel</td><td>Composite</td><td>Una tarea principal y otra de fondo a la vez (p. ej. moverse mientras dispara).</td></tr>
+      <tr><td>Task</td><td>Morado</td><td>Una acción. Siempre son hojas (no tienen hijos).</td></tr>
+      <tr><td>Decorator</td><td>Azul, encima del nodo</td><td>Condición para entrar en una rama. <i>Observer aborts</i> decide si corta ramas cuando cambia.</td></tr>
+      <tr><td>Service</td><td>Verde, dentro del nodo</td><td>Código que se repite cada <i>Interval</i> segundos mientras la rama está activa (actualizar keys).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Observer aborts, explicado con el árbol de arriba</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Valor</th><th>Qué hace</th><th>En el ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td>None</td><td>Solo comprueba al entrar</td><td>El enemigo terminaría su patrulla entera antes de perseguir.</td></tr>
+      <tr><td>Self</td><td>Si la condición deja de cumplirse, corta <b>su propia</b> rama</td><td>Si pierde al jugador, deja de perseguir.</td></tr>
+      <tr><td>Lower Priority</td><td>Si la condición pasa a cumplirse, corta las ramas <b>de la derecha</b></td><td>Si ve al jugador mientras patrulla, corta la patrulla y persigue.</td></tr>
+      <tr><td>Both</td><td>Las dos cosas</td><td>Lo normal en Perseguir y Atacar.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Nodos que ya trae Unreal</h3>
+  <div class="cols">
+    <div class="card"><h4>Tasks</h4><ul><li><b>Move To</b> (key Vector u Object)</li><li><b>Move Directly Toward</b> (sin NavMesh)</li><li><b>Wait</b> / Wait Blackboard Time</li><li><b>Rotate to face BB entry</b></li><li><b>Play Animation</b>, Play Sound</li><li><b>Run Behavior</b> (sub-árbol)</li><li><b>Finish with Result</b>, Make Noise</li><li><b>Run EQS Query</b></li></ul></div>
+    <div class="card"><h4>Decorators</h4><ul><li><b>Blackboard</b> (Is Set / Is Not Set / comparar valor)</li><li><b>Compare BBEntries</b></li><li><b>Cooldown</b> (no vuelve a entrar en X s)</li><li><b>Loop</b>, Conditional Loop</li><li><b>Time Limit</b></li><li><b>Is At Location</b>, Does Path Exist</li><li><b>Force Success</b></li></ul></div>
+    <div class="card"><h4>Tipos de key del Blackboard</h4><ul><li>Bool, Int, Float</li><li>Vector, Rotator</li><li>Object (Base Class: Actor)</li><li>Class, Enum, Name, String</li></ul><p>Marca <i>Instance Synced</i> si quieres que todos los enemigos compartan esa key.</p></div>
+  </div>
+
+  <h3>Montarlo desde cero</h3>
+  <ol class="steps">
+    <li><div>Content Browser → Artificial Intelligence → <b>Blackboard</b> (<code>BB_Enemigo</code>) y <b>Behavior Tree</b> (<code>BT_Enemigo</code>). En el BT, Details → Blackboard Asset = BB_Enemigo.</div></li>
+    <li><div>En el Blackboard: <b>New Key</b>. <code>Objetivo</code> tipo Object (Base Class: Actor), <code>PuntoDestino</code> tipo Vector, <code>Distancia</code> tipo Float.</div></li>
+    <li><div>En el AIController: <code>Event On Possess</code> → <code>Run Behavior Tree</code> (BTAsset = BT_Enemigo).</div></li>
+    <li><div>Cuando la percepción ve al jugador: <code>Get Blackboard</code> → <code>Set Value as Object</code> (Key Name "Objetivo"). Al perderlo: <code>Clear Value</code>.</div></li>
+    <li><div>Construye el árbol: arrastra desde la parte inferior de ROOT → Selector; clic derecho en un nodo → <b>Add Decorator</b> / <b>Add Service</b>.</div></li>
+  </ol>
+  <figure class="gfig"><figcaption><b>AIC_Enemigo</b> · arranca el árbol al poseer al pawn</figcaption>
+    <div class="gwrap"><div class="graph" data-g="possess"></div></div></figure>
+  <figure class="gfig"><figcaption><b>AIC_Enemigo</b> · la percepción escribe en el Blackboard; el árbol reacciona solo</figcaption>
+    <div class="gwrap"><div class="graph" data-g="percepBB"></div></div></figure>
+  <div class="box"><b class="k">Use Blackboard</b> Alternativa a Run Behavior Tree: <code>Use Blackboard</code> (para tener el BB antes) y luego Run Behavior Tree. Si escribes en el Blackboard desde el Pawn: <code>Get AI Controller → Get Blackboard</code>, o <code>Get Blackboard</code> con Target = el controller.</div>
+</section>
+
+<!-- 14 BT CUSTOM -->
+<section id="bt-custom">
+  <h2><span class="tag">14</span>Tasks, Services y Decorators propios</h2>
+  <p>Se crean desde el editor del BT con los botones <b>New Task</b>, <b>New Decorator</b>, <b>New Service</b>. Son Blueprints con eventos especiales.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Tipo</th><th>Clase padre</th><th>Eventos / funciones clave</th><th>Obligatorio</th></tr></thead>
+    <tbody>
+      <tr><td>Task (BTT_)</td><td>BTTask_BlueprintBase</td><td><code>Event Receive Execute AI</code>, <code>Receive Abort AI</code>, <code>Receive Tick AI</code></td><td>Llamar a <code>Finish Execute</code> (Success true/false)</td></tr>
+      <tr><td>Service (BTS_)</td><td>BTService_BlueprintBase</td><td><code>Event Receive Tick AI</code>, <code>Receive Activation AI</code></td><td>Ajustar Interval en Details del nodo</td></tr>
+      <tr><td>Decorator (BTD_)</td><td>BTDecorator_BlueprintBase</td><td>Override de la función <code>Perform Condition Check AI</code> (devuelve bool)</td><td>Devolver el bool</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3><span class="ex">EJ 21</span>Task: elegir un punto aleatorio</h3>
+  <figure class="gfig"><figcaption><b>BTT_PuntoAleatorio</b> · PuntoKey es tipo Blackboard Key Selector, Instance Editable (se elige la key en el BT)</figcaption>
+    <div class="gwrap"><div class="graph" data-g="task"></div></div></figure>
+
+  <h3><span class="ex">EJ 22</span>Task: atacar</h3>
+  <figure class="gfig"><figcaption><b>BTT_Atacar</b> · Cast al enemigo para llamar a su función y terminar</figcaption>
+    <div class="gwrap"><div class="graph" data-g="taskAtk"></div></div></figure>
+
+  <h3><span class="ex">EJ 23</span>Service: actualizar la distancia al jugador</h3>
+  <figure class="gfig"><figcaption><b>BTS_Distancia</b> · se ejecuta cada Interval mientras su rama esté activa</figcaption>
+    <div class="gwrap"><div class="graph" data-g="service"></div></div></figure>
+
+  <h3><span class="ex">EJ 24</span>Decorator: ¿tengo poca vida?</h3>
+  <figure class="gfig"><figcaption><b>BTD_PocaVida</b> · My Blueprint → Functions → Override → Perform Condition Check AI</figcaption>
+    <div class="gwrap"><div class="graph" data-g="deco"></div></div></figure>
+  <p>Con ese decorator en una rama "Huir" a la izquierda del todo, el enemigo huye cuando le queda poca vida.</p>
+  <div class="box bad"><b class="k">El fallo número uno en tareas propias</b> No llamar a <code>Finish Execute</code>, o llamarlo solo en una rama del Branch. El árbol se queda colgado en esa tarea. También: la key del Blackboard se escribe con el nombre exacto o con una variable <i>Blackboard Key Selector</i> asignada en el BT (si no la asignas, escribe en "nada").</div>
+  <div class="box info"><b class="k">EQS en una línea</b> Environment Query System: genera puntos alrededor (rejilla, anillo), los puntúa (distancia, visibilidad) y devuelve el mejor. Se usa con la task <i>Run EQS Query</i>. Ej.: buscar un sitio donde cubrirse fuera de la vista del jugador.</div>
+</section>
+
+
+<!-- P1 TORRETA -->
+<section id="p-torreta">
+  <h2><span class="tag">P1</span>Tu proyecto: Repaso Torreta</h2>
+  <p class="lead">Proyecto <code>TurretExcercise</code>. Un solo Blueprint, <code>BP_Turret</code>, que detecta al jugador con un <b>cono de visión hecho a mano</b> (producto escalar) y gira la parte de arriba hacia él. Es matemática vectorial pura: muy de examen.</p>
+  <div class="box info"><b class="k">Cómo está reconstruido</b> He leído los nodos, variables y componentes que usa tu Blueprint. El orden exacto de los cables puede variar un poco respecto a tu versión, pero la lógica es esta.</div>
+
+  <div class="cols">
+    <div class="card"><h4>Componentes</h4><ul><li><code>DefaultSceneRoot</code></li><li><code>TurretBase</code> (Static Mesh, fija)</li><li><code>TurretTop</code> (Static Mesh, la que gira)</li><li><code>Arrow</code> (hacia dónde apunta)</li></ul></div>
+    <div class="card"><h4>Variables</h4><ul><li><code>Player</code> (Character)</li><li><code>RangoVision</code>, <code>AnguloVision</code>, <code>VelocidadGiro</code> (float, Instance Editable)</li><li><code>DirJugador</code> (Vector)</li><li><code>Distancia</code>, <code>Angulo</code> (float)</li></ul></div>
+    <div class="card"><h4>Nodos clave</h4><ul><li>Get Player Character</li><li>Vector − Vector, VSize, Dot Product, Acos (degrees)</li><li>Line Trace By Channel</li><li>Get Right Vector, Sign, Make Rotator</li><li>Add World Rotation</li></ul></div>
+  </div>
+
+  <h3>La idea, dibujada</h3>
+  <div class="diag" role="img" aria-label="Cono de visión de la torreta con vector forward, vector al jugador y ángulo entre ellos">
+  <svg viewBox="0 0 900 300">
+    <defs><marker id="arT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+    <path d="M150 160 L620 40 A 480 480 0 0 1 620 280 Z" fill="rgba(242,184,75,.08)" stroke="#f2b84b" stroke-dasharray="5 4"/>
+    <circle cx="150" cy="160" r="30" fill="#262a31" stroke="#9aa2ad"/><text x="150" y="165" fill="#e7e9ec" font-size="12" text-anchor="middle" font-family="IBM Plex Sans">Torreta</text>
+    <path d="M180 160 H560" stroke="#e7e9ec" stroke-width="2.5" marker-end="url(#arT)"/>
+    <path d="M178 150 L480 90" stroke="#3fb7e8" stroke-width="2.5" marker-end="url(#arT)"/>
+    <path d="M160 132 V60" stroke="#9be36f" stroke-width="2" marker-end="url(#arT)"/>
+    <circle cx="495" cy="86" r="16" fill="#3fb7e8"/><text x="495" y="70" fill="#3fb7e8" font-size="12" text-anchor="middle" font-family="IBM Plex Sans" dy="-12">Jugador</text>
+    <path d="M260 160 A 80 80 0 0 0 255 140" stroke="#f2b84b" stroke-width="2" fill="none"/>
+    <g font-family="JetBrains Mono" font-size="12">
+      <text x="565" y="176" fill="#e7e9ec">Forward</text>
+      <text x="300" y="108" fill="#3fb7e8">DirJugador</text>
+      <text x="170" y="70" fill="#9be36f">Right</text>
+      <text x="268" y="150" fill="#f2b84b">Angulo</text>
+      <text x="630" y="40" fill="#f2b84b">AnguloVision / 2</text>
+      <text x="560" y="230" fill="#9aa2ad">RangoVision</text>
+    </g>
+    <g font-family="IBM Plex Sans" font-size="13" fill="#e7e9ec">
+      <text x="680" y="110">1. DirJugador = PosJugador − PosTorreta</text>
+      <text x="680" y="132">2. Distancia = Length(DirJugador)</text>
+      <text x="680" y="154">3. Angulo = Acos(Dot(Forward, Dir normalizado))</text>
+      <text x="680" y="176">4. ¿Distancia ≤ Rango y Angulo ≤ Vision?</text>
+      <text x="680" y="198">5. Line Trace: ¿hay pared en medio?</text>
+      <text x="680" y="220">6. Girar: Sign(Dot(Right, Dir))</text>
+    </g>
+  </svg></div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Concepto</th><th>Qué significa</th><th>Valores</th></tr></thead>
+    <tbody>
+      <tr><td>Dot Product (A·B)</td><td>Cuánto apuntan dos vectores en la misma dirección (con vectores normalizados)</td><td>1 = misma dirección · 0 = perpendicular · −1 = opuestos</td></tr>
+      <tr><td>Acos (degrees)</td><td>Convierte el resultado del dot en ángulo</td><td>0° = delante, 90° = a un lado, 180° = detrás</td></tr>
+      <tr><td>Dot con Right Vector</td><td>Dice si el jugador está a la derecha o a la izquierda</td><td>&gt; 0 derecha · &lt; 0 izquierda</td></tr>
+      <tr><td>Sign of Float</td><td>Se queda solo con el signo</td><td>1, 0 o −1: dirección de giro</td></tr>
+      <tr><td>Get World Delta Seconds</td><td>Tiempo del último frame</td><td>Multiplicar la velocidad por él hace el giro igual a 30 o a 120 FPS</td></tr>
+    </tbody>
+  </table></div>
+
+  <figure class="gfig"><figcaption><b>BP_Turret</b> · BeginPlay: guardar quién es el jugador</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tBegin"></div></div></figure>
+  <figure class="gfig"><figcaption><b>BP_Turret</b> · Event Tick, parte 1: calcular dirección, distancia y ángulo</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tCalc"></div></div></figure>
+  <figure class="gfig"><figcaption><b>BP_Turret</b> · Event Tick, parte 2: ¿lo veo? y girar hacia él</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tRot"></div></div></figure>
+
+  <h3>Rehacerlo desde cero</h3>
+  <ol class="steps">
+    <li><div>Blueprint Class → <b>Actor</b> → <code>BP_Turret</code>. Añade dos Static Mesh (<code>TurretBase</code> y, como hija, <code>TurretTop</code>) y un <b>Arrow</b> dentro de TurretTop apuntando al frente.</div></li>
+    <li><div>Variables: <code>RangoVision</code> (1500), <code>AnguloVision</code> (60), <code>VelocidadGiro</code> (90) como float <b>Instance Editable</b>; <code>Player</code> tipo Character; <code>DirJugador</code> Vector; <code>Distancia</code> y <code>Angulo</code> float.</div></li>
+    <li><div><b>BeginPlay</b>: <code>Get Player Character</code> → <code>SET Player</code>. Así no lo buscas cada frame.</div></li>
+    <li><div><b>Tick</b>: <code>DirJugador = GetActorLocation(Player) − GetWorldLocation(TurretTop)</code>. <code>Distancia = VSize(DirJugador)</code>.</div></li>
+    <li><div><code>Angulo = Acos(Dot(GetForwardVector(TurretTop), DirJugador / Distancia))</code>. Dividir por la distancia es normalizar (también vale el nodo <i>Normalize</i>).</div></li>
+    <li><div>Condición: <code>Distancia ≤ RangoVision</code> <b>AND</b> <code>Angulo ≤ AnguloVision</code> → Branch.</div></li>
+    <li><div>Si es true: <code>Line Trace By Channel</code> de la torreta al jugador. Si golpea una pared antes, no lo ve. Activa <i>Draw Debug Type</i> para comprobarlo.</div></li>
+    <li><div>Si lo ve: <code>Sign(Dot(GetRightVector(TurretTop), DirJugador)) × VelocidadGiro × GetWorldDeltaSeconds</code> → <code>Make Rotator</code> (en Yaw) → <code>Add World Rotation</code> en TurretTop.</div></li>
+  </ol>
+
+  <h3>Qué te pueden pedir encima de esto</h3>
+  <div class="cols">
+    <div class="card"><h4>Disparar cuando apunta</h4><p>Si <code>Angulo &lt; 5</code>: Set Timer by Event (Cadencia, Looping) → Spawn Actor <code>BP_Bala</code> en el transform del Arrow. Cuando deja de verlo: Clear and Invalidate Timer.</p></div>
+    <div class="card"><h4>Girar suave con nodos del motor</h4><p>Alternativa: <code>Find Look at Rotation</code>(TurretTop, Player) → <code>RInterp To</code>(actual, objetivo, Delta, Speed) → <code>Set World Rotation</code>. Más corto, pero el profe puede pedir el dot product.</p></div>
+    <div class="card"><h4>Activarla con una palanca</h4><p>La torreta implementa una interfaz (como <code>I_Signal</code> de tu Captain Toad): SwitchON activa un bool <code>Activa</code> que se comprueba al principio del Tick.</p></div>
+    <div class="card"><h4>Sin Tick</h4><p>Pasar el cálculo a un Custom Event con <code>Set Timer by Event</code> cada 0.05 s. Para girar suave, el Tick está bien; para detectar, un timer es más eficiente.</p></div>
+  </div>
+</section>
+
+<!-- P2 CAPTAIN TOAD -->
+<section id="p-toad">
+  <h2><span class="tag">P2</span>Tu proyecto: Captain Toad (AA1)</h2>
+  <p class="lead">Proyecto <code>CaptainToadClone</code>. Es un resumen perfecto del temario de comunicación: <b>dos interfaces</b>, <b>herencia</b> de Blueprints, un <b>Actor Component</b> de vida con dispatchers, un <b>Game Mode</b> que avisa al HUD con dispatchers, recoger objetos y ataque con Anim Montage.</p>
+  <div class="box info"><b class="k">Cómo está reconstruido</b> He leído las clases, variables, eventos, dispatchers e interfaces de cada Blueprint. Los grafos de abajo muestran esa lógica; puede que tu versión tenga algún nodo más o en otro orden.</div>
+
+  <h3 id="p2-arquitectura">Arquitectura: quién habla con quién</h3>
+  <div class="diag" role="img" aria-label="Arquitectura del proyecto Captain Toad">
+  <svg viewBox="0 0 900 430">
+    <defs><marker id="arP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+    <g font-family="IBM Plex Sans" font-size="12.5" fill="#e7e9ec" text-anchor="middle">
+      <rect x="20" y="20" width="190" height="56" rx="7" fill="#262a31" stroke="#3fb7e8"/><text x="115" y="43" font-weight="600">BP_ThirdPersonCharacter</text><text x="115" y="61" font-size="11" fill="#9aa2ad">IA_Grab · IA_Attack · AC_Health</text>
+      <rect x="300" y="20" width="260" height="56" rx="7" fill="#2a1d38" stroke="#a77bd0"/><text x="430" y="43" font-weight="600">BP_ObjetoInteractuable (padre)</text><text x="430" y="61" font-size="11" fill="#c2b3d4">implementa I_Interactuable · IsOn · TargetActors[ ]</text>
+      <rect x="250" y="110" width="110" height="34" rx="6" fill="#262a31" stroke="#a77bd0"/><text x="305" y="132">BP_Palanca</text>
+      <rect x="375" y="110" width="130" height="34" rx="6" fill="#262a31" stroke="#a77bd0"/><text x="440" y="132">BP_PlacaPresion</text>
+      <rect x="520" y="110" width="110" height="34" rx="6" fill="#262a31" stroke="#a77bd0"/><text x="575" y="132">BP_Candado</text>
+      <rect x="300" y="200" width="260" height="56" rx="7" fill="#3a2414" stroke="#ff8a3d"/><text x="430" y="223" font-weight="600">BP_ObjetoNOInteractuable (padre)</text><text x="430" y="241" font-size="11" fill="#c9b8a8">implementa I_Signal: SwitchON / SwitchOff</text>
+      <rect x="230" y="290" width="100" height="34" rx="6" fill="#262a31" stroke="#ff8a3d"/><text x="280" y="312">BP_Door</text>
+      <rect x="340" y="290" width="160" height="34" rx="6" fill="#262a31" stroke="#ff8a3d"/><text x="420" y="312">BP_PlatformElevator</text>
+      <rect x="510" y="290" width="110" height="34" rx="6" fill="#262a31" stroke="#ff8a3d"/><text x="565" y="312">BP_Cannon</text>
+      <rect x="630" y="290" width="110" height="34" rx="6" fill="#262a31" stroke="#ff8a3d"/><text x="685" y="312">BP_Pinchos</text>
+      <rect x="510" y="360" width="110" height="34" rx="6" fill="#262a31" stroke="#9aa2ad"/><text x="565" y="382">BP_Bala</text>
+      <rect x="20" y="200" width="190" height="56" rx="7" fill="#1d2a1f" stroke="#5fcf80"/><text x="115" y="223" font-weight="600">AC_Health (componente)</text><text x="115" y="241" font-size="11" fill="#a8c9ad">OnHealthChanged · OnDeath</text>
+      <rect x="680" y="20" width="200" height="56" rx="7" fill="#262a31" stroke="#f2b84b"/><text x="780" y="43" font-weight="600">BP_GameMode</text><text x="780" y="61" font-size="11" fill="#9aa2ad">Coins · Crystals · 3 dispatchers</text>
+      <rect x="680" y="130" width="200" height="56" rx="7" fill="#262a31" stroke="#9aa2ad"/><text x="780" y="153" font-weight="600">WBP_HUD</text><text x="780" y="171" font-size="11" fill="#9aa2ad">monedas, cristales, corazones</text>
+      <rect x="680" y="200" width="200" height="40" rx="7" fill="#262a31" stroke="#9aa2ad"/><text x="780" y="225">BP_Coin · BP_Crystal</text>
+      <rect x="20" y="300" width="190" height="40" rx="7" fill="#262a31" stroke="#9aa2ad"/><text x="115" y="325">BP_Box · BP_Key (Pickable)</text>
+    </g>
+    <g fill="none" stroke-width="1.8">
+      <path d="M210 48 H294" stroke="#a77bd0" marker-end="url(#arP)"/>
+      <path d="M560 56 C 660 70, 665 210, 566 226" stroke="#a77bd0" stroke-dasharray="5 3" marker-end="url(#arP)"/>
+      <path d="M115 76 V194" stroke="#5fcf80" marker-end="url(#arP)"/>
+      <path d="M565 324 V354" stroke="#9aa2ad" marker-end="url(#arP)"/>
+      <path d="M510 377 C 300 400, 160 330, 120 262" stroke="#5fcf80" stroke-dasharray="4 3" marker-end="url(#arP)"/>
+      <path d="M680 216 C 650 200, 640 90, 674 62" stroke="#f2b84b" marker-end="url(#arP)"/>
+      <path d="M800 76 V124" stroke="#ff8a3d" stroke-dasharray="5 3" marker-end="url(#arP)"/>
+            <path d="M210 214 C 260 190, 280 186, 300 184 M560 184 C 600 184, 640 170, 674 162" stroke="#5fcf80" stroke-dasharray="5 3" marker-end="url(#arP)"/>
+    </g>
+    <g font-family="JetBrains Mono" font-size="10.5" fill="#9aa2ad">
+      <text x="214" y="42">Interact (Message)</text>
+      <text x="300" y="172">SwitchON / SwitchOff (Message) a TargetActors[ ]</text>
+      <text x="122" y="140">Apply Damage</text>
+      <text x="572" y="347">Spawn</text>
+      <text x="300" y="418">Apply Damage → OnTakeAnyDamage</text>
+      <text x="560" y="88">Cast GM → AddCoin</text>
+      <text x="808" y="105">Bind (dispatchers)</text>
+            <text x="222" y="196">Bind OnHealthChanged</text>
+    </g>
+  </svg></div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Comunicación</th><th>Dónde la usas</th><th>Por qué ese método</th></tr></thead>
+    <tbody>
+      <tr><td>Interface <code>I_Interactuable</code></td><td>El jugador pulsa Grab → <code>Interact(Activador)</code> a lo que tiene cerca</td><td>El jugador no sabe si es palanca, placa o candado</td></tr>
+      <tr><td>Interface <code>I_Signal</code></td><td>Palanca/placa/candado mandan <code>SwitchON</code>/<code>SwitchOff</code> a su array <code>TargetActors</code></td><td>El emisor no sabe si es puerta, plataforma o cañón</td></tr>
+      <tr><td>Herencia</td><td>Los padres <code>BP_ObjetoInteractuable</code> / <code>NOInteractuable</code> / <code>BP_Collectable</code> / <code>BP_PickableObject</code></td><td>La lógica común se escribe una vez; los hijos solo cambian lo suyo (con <i>Call to Parent</i>)</td></tr>
+      <tr><td>Cast</td><td>Coleccionables → <code>Cast To BP_GameMode</code> → AddCoin / AddCrystal</td><td>Solo hay un Game Mode y sabes su clase</td></tr>
+      <tr><td>Event Dispatchers</td><td>GameMode: <code>OnCoinsChanged</code>, <code>OnCrystalsChanged</code>, <code>OnGameWon</code>. AC_Health: <code>OnHealthChanged</code>, <code>OnDeath</code>…</td><td>El HUD y el jugador se suscriben; el Game Mode y el componente no saben quién escucha</td></tr>
+      <tr><td>Apply Damage + componente</td><td>Bala y pinchos: <code>Get Component by Class (AC_Health)</code> → Is Valid → Apply Damage</td><td>Solo dañan a quien tiene vida, sin Cast</td></tr>
+      <tr><td>Bind a evento del motor</td><td>AC_Health hace <code>Bind Event to OnTakeAnyDamage</code> de su Owner</td><td>Un componente escucha el daño del actor que lo lleva</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 id="p2-senales">Sistema de señales: interactuables → receptores</h3>
+  <p>Es el patrón más reutilizable del proyecto y un candidato claro a examen. Cualquier activador tiene un array <code>TargetActors</code> (Instance Editable) que rellenas en el nivel con el cuentagotas. Al cambiar de estado, manda la señal a todos.</p>
+  <figure class="gfig"><figcaption><b>BP_ObjetoInteractuable</b> · función SetState(NewState) en el padre: la heredan palanca, placa y candado</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdSetState"></div></div></figure>
+  <figure class="gfig"><figcaption><b>BP_Palanca</b> (hijo) · Event Interact de I_Interactuable: invierte el estado</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdPalanca"></div></div></figure>
+  <p>La animación de la palanca la hace <code>ABP_Lever</code>: en su Event Graph hace <code>Get Owning Actor → Cast To BP_Palanca → IsOn</code> y en el AnimGraph un <b>Blend Poses by Bool</b> elige entre <i>toggle-on</i> y <i>toggle-off</i>.</p>
+  <figure class="gfig"><figcaption><b>BP_PlacaPresion</b> · función CheckWeight (llamada en Begin y End Overlap): suma la masa de lo que tiene encima</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdPlaca"></div></div></figure>
+  <p><b>BP_Candado</b>: overlap → <code>Cast To BP_Key</code> → <code>SetState(true)</code> y destruye la llave y el candado. <b>BP_PlatformElevator_Palanca</b> lleva una palanca como <b>Child Actor Component</b> y en BeginPlay hace <code>Cast To BP_Palanca (Child Actor) → TargetActors → Add (self)</code>: se registra solo como receptor.</p>
+
+  <h3>Los receptores (implementan I_Signal)</h3>
+  <figure class="gfig"><figcaption><b>BP_Door</b> · Timeline DoorOpen con pista Alpha 0→1</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdDoor"></div></div></figure>
+  <p><b>BP_PlatformElevator</b> es igual pero con <code>VLerp(StartLocation, StartLocation + Altura)</code> y <code>Set Relative Location</code>. Guarda <code>StartLocation</code> en BeginPlay.</p>
+  <figure class="gfig"><figcaption><b>BP_Cannon</b> · dispara cada <i>Cadencia</i> segundos mientras está encendido</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdCannon"></div></div></figure>
+  <figure class="gfig"><figcaption><b>BP_Bala</b> · Projectile Movement + daño solo a quien tenga AC_Health</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdBala"></div></div></figure>
+
+  <h3 id="p2-vida">AC_Health: un componente de vida reutilizable</h3>
+  <p>Un <b>Actor Component</b> (Blueprint Class → Actor Component) se añade a cualquier actor desde <i>Add Component</i>. Así jugador y enemigos comparten la misma lógica de vida. Variables: <code>MaxHealth</code>, <code>currentHealth</code>, <code>IsDead</code>, <code>IsInvulnerable</code>, <code>InvulnerableTime</code>. Dispatchers: <code>OnHealthChanged(NewHealth, MaxHealth)</code>, <code>OnHealthAdded</code>, <code>OnHealthRemoved</code>, <code>OnDeath</code>.</p>
+  <figure class="gfig"><figcaption><b>AC_Health</b> · escucha el daño del actor que lo lleva</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdHealthBind"></div></div></figure>
+  <ol class="steps">
+    <li><div><code>RemoveHealth(Amount)</code>: <code>currentHealth = Clamp(currentHealth − Amount, 0, MaxHealth)</code> → <code>Call OnHealthChanged</code> y <code>Call OnHealthRemoved</code>.</div></li>
+    <li><div>Si <code>currentHealth ≤ 0</code>: <code>IsDead = true</code> → <code>Call OnDeath</code>.</div></li>
+    <li><div>Si no: <code>IsInvulnerable = true</code> → <code>Set Timer by Event</code>(InvulnerableTime) → <code>EndInvulnerability</code> la vuelve a false. Así los pinchos no te quitan vida cada frame.</div></li>
+    <li><div>Desde el actor dueño: selecciona el componente en la lista → Details → <b>On Death +</b> / <b>On Health Changed +</b> (eventos de componente, igual que un overlap).</div></li>
+  </ol>
+  <div class="box"><b class="k">Get Component by Class</b> Desde fuera, para saber si algo tiene vida: <code>Other Actor → Get Component by Class (AC_Health) → Is Valid</code>. Es la forma de comunicarse con componentes sin Cast al actor.</div>
+
+  <h3 id="p2-gamemode">Game Mode, coleccionables y HUD</h3>
+  <figure class="gfig"><figcaption><b>BP_Coin</b> (hijo de BP_Collectable) · sobrescribe Collect y llama al padre</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdCoin"></div></div></figure>
+  <p>El padre <code>BP_Collectable</code> tiene la Sphere y un Rotating Movement; en su overlap hace <code>Cast To BP_ThirdPersonCharacter</code> → <code>Collect</code> → <code>Destroy Actor</code>. Los hijos solo cambian lo que pasa al recogerlos.</p>
+  <figure class="gfig"><figcaption><b>BP_GameMode</b> · AddCrystal: suma, avisa y comprueba si has ganado</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdGM"></div></div></figure>
+  <p><code>WinGame</code>: Create Widget <code>WBP_Win</code> → Add to Viewport → Show Mouse Cursor → Set Input Mode UI Only → Set Game Paused → Call OnGameWon. El botón <i>Play Again</i> del widget: Set Game Paused (false) → Set Input Mode Game Only → <code>RestartLevel</code> del Game Mode (Open Level).</p>
+  <figure class="gfig"><figcaption><b>WBP_HUD</b> · Event Construct: se suscribe al Game Mode y pinta "{0}/{1}"</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdHUD"></div></div></figure>
+  <p>Corazones: el HUD hace <code>Get Owning Player Pawn → Get Component by Class (AC_Health) → Bind OnHealthChanged</code>. <code>UpdateHearts</code> crea un <code>WBP_Heart</code> por punto de vida máxima (For Loop + Add Child to Horizontal Box, guardados en el array <code>Hearts</code>) y a cada uno le llama <code>SetFilled(Index &lt; NewHealth)</code>. <code>WBP_Heart.SetFilled</code> usa un <b>Select</b> entre <i>FullTexture</i> y <i>EmptyTexture</i> y <code>Set Brush from Texture</code>. El HUD lo crea el <code>BP_PlayerController</code> en <i>On Possess</i>.</p>
+
+  <h3 id="p2-jugador">El jugador: agarrar, interactuar y atacar</h3>
+  <figure class="gfig"><figcaption><b>BP_ThirdPersonCharacter</b> · IA_Grab: si llevo algo lo suelto; si no, interactúo o cojo</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdGrab"></div></div></figure>
+  <ol class="steps">
+    <li><div><code>Sphere Overlap Actors</code> delante del jugador devuelve todo lo cercano en un array.</div></li>
+    <li><div>Por cada actor: <code>Does Implement Interface (I_Interactuable)</code> → si sí, <code>Interact (Message)</code> con Activador = self.</div></li>
+    <li><div>Si no: <code>Cast To BP_PickableObject</code> → <code>PickUp(CarryPoint)</code> → <code>SET ObjectCarry</code>.</div></li>
+    <li><div><code>PickUp</code> en el objeto: Set Simulate Physics (false) → Set Collision Response to Channel (Pawn, Ignore) → <code>Attach Component to Component</code> (Snap to Target) al CarryPoint. <code>Drop</code>: Detach → Set Actor Location → Simulate Physics (true).</div></li>
+  </ol>
+  <figure class="gfig"><figcaption><b>BP_ThirdPersonCharacter</b> · IA_Attack: montage con notify "Hit" que hace el daño en el frame justo</figcaption>
+    <div class="gwrap"><div class="graph" data-g="tdAttack"></div></div></figure>
+  <p><code>DoAttackHit</code>: <code>Sphere Overlap Actors</code> en <code>GetActorLocation + GetActorForwardVector × AttackRadius</code> → For Each → <code>Apply Damage</code>(AttackDamage). El ABP necesita un nodo <b>Slot (DefaultSlot)</b> en el AnimGraph para que el montage se vea. El ABP_Player calcula <code>GroundSpeed = VSizeXY(Velocity)</code> y <code>ShouldMove = GroundSpeed &gt; 3</code> para su máquina de estados Idle/Walk.</p>
+  <p><b>Muerte</b>: el jugador tiene el evento de componente <i>On Death (AC_Health)</i> → <code>Disable Input</code> → <code>Delay</code> → <code>RestartLevel</code> del Game Mode. <b>Cámara</b>: <code>CameraYaw</code>/<code>CameraPitch</code> sumando el input de IA_Look, limitados con Clamp entre Min/Max, y <code>UpdateCameraRotation</code> hace <code>Set World Rotation</code> del Spring Arm (cámara orbital fija estilo Captain Toad).</p>
+
+  <div class="box ok"><b class="k">Si en el examen sale algo parecido</b> Reutiliza este esquema: <b>interfaz para activar</b> (jugador → objeto), <b>interfaz para la señal</b> (activador → receptores en un array), <b>componente de vida con dispatchers</b>, <b>Game Mode con dispatchers</b> para el HUD. Y añade la IA: un enemigo con AC_Health que patrulla, persigue y al morir avisa con OnDeath.</div>
+</section>
+
+<!-- 15 OTROS -->
+<section id="otros">
+  <h2><span class="tag">15</span>Otros temas que pueden entrar</h2>
+  <p>"No significa que no vayan a entrar otras cosas vistas en clase". Repaso con ejemplos de lo más probable.</p>
+
+  <h3><span class="ex">EJ 25</span>Puerta con Timeline</h3>
+  <figure class="gfig"><figcaption><b>BP_Puerta</b> · pista float Alpha de 0 a 1 en 1 s (doble clic en el Timeline para editarla)</figcaption>
+    <div class="gwrap"><div class="graph" data-g="timeline"></div></div></figure>
+
+  <h3><span class="ex">EJ 26</span>Configurar Enhanced Input</h3>
+  <figure class="gfig"><figcaption><b>BP_Jugador</b> · sin esto las Input Actions no disparan</figcaption>
+    <div class="gwrap"><div class="graph" data-g="input"></div></div></figure>
+  <p>Pasos: crear <b>Input Action</b> (IA_Interactuar, Value Type: Digital bool) → crear <b>Input Mapping Context</b> (IMC_Default) y asignar la tecla <kbd>E</kbd> → Add Mapping Context en BeginPlay → en el grafo, clic derecho → <code>IA_Interactuar</code> (evento con Started / Triggered / Completed).</p>
+
+  <h3><span class="ex">EJ 27</span>Guardar partida</h3>
+  <figure class="gfig"><figcaption>Crear un Blueprint de clase <b>SaveGame</b> (SG_Partida) con las variables a guardar</figcaption>
+    <div class="gwrap"><div class="graph" data-g="save"></div></div></figure>
+  <p>Cargar: <code>Does Save Game Exist</code> (Slot1) → Branch → <code>Load Game from Slot</code> → <code>Cast To SG_Partida</code> → leer variables.</p>
+
+  <div class="cols">
+    <div class="card"><h4>Timers</h4><p><code>Set Timer by Event</code> (Custom Event al pin rojo) o <code>by Function Name</code> (nombre exacto). <b>Looping</b> para repetir. Guarda el <i>Timer Handle</i> para pausar o parar (<code>Clear and Invalidate</code>, <code>Pause Timer</code>).</p></div>
+    <div class="card"><h4>Delay vs Timer</h4><p><code>Delay</code> solo en Event Graph y macros (no en funciones) y no se puede cancelar. Si se llama otra vez mientras espera, se ignora. <code>Retriggerable Delay</code> reinicia la cuenta.</p></div>
+    <div class="card"><h4>Daño</h4><p><code>Apply Damage</code> (Damaged Actor, Base Damage) en el que golpea; <code>Event AnyDamage</code> en el que recibe. <code>Apply Radial Damage</code> para explosiones; <code>Apply Point Damage</code> con dirección del golpe.</p></div>
+    <div class="card"><h4>Spawn y Destroy</h4><p><code>Spawn Actor from Class</code> (Class + Spawn Transform). <code>Destroy Actor</code>. <code>Set Life Span</code> para que desaparezca solo. <i>Collision Handling Override</i>: Always Spawn si choca al aparecer.</p></div>
+    <div class="card"><h4>Game Mode / Game Instance</h4><p>Game Mode: reglas (puntuación, ganar/perder), <code>Get Game Mode</code> + Cast. Game Instance: datos que sobreviven a <code>Open Level</code> (asignarla en Project Settings).</p></div>
+    <div class="card"><h4>Funciones, macros, eventos</h4><p>Función: devuelve valores, variables locales, sin Delay. Macro: varios pines exec, admite latentes, se copia donde se usa. Custom Event: admite Delay, se usa con Timers y Dispatchers.</p></div>
+    <div class="card"><h4>Construction Script</h4><p>Se ejecuta en el editor al mover o editar el actor. Para generar cosas según variables Instance Editable (p. ej. número de escalones con un For Loop + Add Static Mesh Component).</p></div>
+    <div class="card"><h4>Colisiones</h4><p><i>Generate Overlap Events</i> en los dos. Preset <code>OverlapAllDynamic</code> para triggers, <code>BlockAll</code> para paredes. Hit con física: <i>Simulation Generates Hit Events</i>. Ignorar un actor: <code>Ignore Actor when Moving</code>.</p></div>
+    <div class="card"><h4>Materiales dinámicos</h4><p><code>Create Dynamic Material Instance</code> (Target = Mesh) → guardar → <code>Set Scalar / Vector Parameter Value</code> (Parameter Name exacto del material). Ej.: enemigo se pone rojo al recibir daño.</p></div>
+    <div class="card"><h4>Sonido y efectos</h4><p><code>Play Sound at Location</code> / <code>Spawn Sound Attached</code>. Niagara: <code>Spawn System at Location</code>. Cascada antigua: Spawn Emitter at Location.</p></div>
+    <div class="card"><h4>Animación</h4><p><code>Play Anim Montage</code> (en Character) para ataques. Animation Blueprint: Event Graph calcula Speed / IsFalling; AnimGraph con State Machine o Blend Space. <b>Anim Notify</b> para lanzar el daño en el frame exacto.</p></div>
+    <div class="card"><h4>Física</h4><p><i>Simulate Physics</i> en el componente. <code>Add Impulse</code> (Vel Change para ignorar la masa), <code>Add Force</code> continuo. <code>Launch Character</code> para saltos o empujones al jugador.</p></div>
+    <div class="card"><h4>Cámaras</h4><p><code>Set View Target with Blend</code> (Player Controller) para cambiar a otra cámara con transición. Spring Arm: longitud, Do Collision Test, Use Pawn Control Rotation.</p></div>
+    <div class="card"><h4>Cambiar de nivel</h4><p><code>Open Level (by Name)</code>. Reiniciar: Open Level con <code>Get Current Level Name</code>. Salir: <code>Quit Game</code>.</p></div>
+    <div class="card"><h4>Herencia</h4><p>Clic derecho en un BP → <i>Create Child Blueprint Class</i>. El hijo hereda variables y funciones; puede sobrescribir eventos y llamar a <b>Parent: BeginPlay</b> (clic derecho en el evento → Add call to parent function).</p></div>
+    <div class="card"><h4>Tags</h4><p>Actor Tags en Details. <code>Actor Has Tag</code> ("Jugador") es una alternativa ligera al Cast para comprobar qué es algo.</p></div>
+  </div>
+</section>
+
+<!-- 16 FLUJO -->
+<section id="flujo">
+  <h2><span class="tag">16</span>Variables y control de flujo</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Nodo</th><th>Atajo</th><th>Qué hace</th><th>Uso típico</th></tr></thead>
+    <tbody>
+      <tr><td>Branch</td><td><kbd>B</kbd> + clic</td><td>If: True / False</td><td>¿Tiene vida &gt; 0?</td></tr>
+      <tr><td>Sequence</td><td><kbd>S</kbd> + clic</td><td>Ejecuta Then 0, Then 1… en orden</td><td>Ordenar varias acciones sin cables largos</td></tr>
+      <tr><td>Do Once</td><td></td><td>Deja pasar una vez hasta Reset</td><td>Palanca que solo se activa una vez</td></tr>
+      <tr><td>Do N</td><td></td><td>Deja pasar N veces</td><td>3 usos de un objeto</td></tr>
+      <tr><td>Flip Flop</td><td></td><td>Alterna A, B, A, B…</td><td>Abrir / cerrar puerta</td></tr>
+      <tr><td>Gate</td><td></td><td>Puerta que se abre y cierra (Open / Close / Toggle)</td><td>Solo permitir interactuar dentro de un trigger</td></tr>
+      <tr><td>For Loop / For Each Loop</td><td></td><td>Repetir N veces / por cada elemento del array</td><td>Aplicar algo a todos los enemigos</td></tr>
+      <tr><td>For Each Loop with Break</td><td></td><td>Igual pero se puede cortar</td><td>Buscar el primero que cumpla algo</td></tr>
+      <tr><td>While Loop</td><td></td><td>Mientras se cumpla</td><td>Cuidado: bucle infinito = cuelgue</td></tr>
+      <tr><td>Switch on Int / Enum / String</td><td></td><td>Una salida por valor</td><td>Máquina de estados</td></tr>
+      <tr><td>Select</td><td></td><td>Devuelve un valor según un índice o bool (puro)</td><td>Velocidad = Select(Persiguiendo, 500, 200)</td></tr>
+      <tr><td>Delay</td><td><kbd>D</kbd> + clic</td><td>Espera X segundos</td><td>Esperar en la patrulla</td></tr>
+      <tr><td>Multi Gate</td><td></td><td>Va sacando por salidas distintas cada vez</td><td>Diálogos en secuencia</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Tipo</th><th>Color</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td>Boolean</td><td><i class="dot" style="background:var(--bool)"></i> rojo</td><td>EstaVivo, PuedeAtacar</td></tr>
+      <tr><td>Integer</td><td><i class="dot" style="background:var(--int)"></i> verde azulado</td><td>Monedas, Indice</td></tr>
+      <tr><td>Float</td><td><i class="dot" style="background:var(--float)"></i> verde</td><td>Vida, Velocidad</td></tr>
+      <tr><td>Name / String / Text</td><td><i class="dot" style="background:var(--name)"></i> <i class="dot" style="background:var(--str)"></i></td><td>Name para claves (Key Name, Slot), String para manipular, Text para mostrar en UI</td></tr>
+      <tr><td>Vector / Rotator / Transform</td><td><i class="dot" style="background:var(--vec)"></i> amarillo / morado / naranja</td><td>Posición, rotación, las tres cosas juntas</td></tr>
+      <tr><td>Object Reference</td><td><i class="dot" style="background:var(--obj)"></i> azul</td><td>JugadorRef, PalancaRef</td></tr>
+      <tr><td>Class Reference</td><td>morado</td><td>Qué clase spawnear</td></tr>
+      <tr><td>Array / Map / Set</td><td>icono cuadrícula</td><td>Puntos de patrulla, inventario</td></tr>
+      <tr><td>Struct / Enum</td><td><i class="dot" style="background:var(--struct)"></i> <i class="dot" style="background:var(--enum)"></i></td><td>S_Objeto (nombre, precio), E_EstadoIA</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cols">
+    <div class="card"><h4>Opciones de variable</h4><ul><li><b>Instance Editable</b> (ojo): editable en cada copia del nivel</li><li><b>Expose on Spawn</b>: pin en Spawn Actor</li><li><b>Private</b>: solo este BP</li><li><b>Category</b>: agrupar en Details</li><li>Valor por defecto: compilar y ponerlo abajo en Details</li></ul></div>
+    <div class="card"><h4>Arrays útiles</h4><ul><li>Add, Remove, Remove Index</li><li>Get (copy), Set Array Elem</li><li>Length, Last Index</li><li>Contains, Find</li><li>Random (elemento al azar)</li><li>Clear, Shuffle</li></ul></div>
+    <div class="card"><h4>Matemáticas típicas</h4><ul><li>Clamp (Vida entre 0 y 100)</li><li>% módulo (vuelta al 0)</li><li>Lerp, Interp To (suavizar)</li><li>Vector Length, Normalize</li><li>Random Float in Range</li><li>Get Distance To</li></ul></div>
+  </div>
+</section>
+
+<!-- 17 ATAJOS -->
+<section id="atajos">
+  <h2><span class="tag">17</span>Atajos del editor y convenciones</h2>
+  <div class="kbd-grid">
+    <div><kbd>P</kbd> Ver NavMesh en el viewport</div>
+    <div><kbd>'</kbd> AI Debugger en Play (luego <kbd>0</kbd>–<kbd>4</kbd> del numpad)</div>
+    <div><kbd>F8</kbd> Eject: salir del jugador durante el Play</div>
+    <div><kbd>Shift</kbd>+<kbd>F1</kbd> Recuperar el ratón en Play</div>
+    <div><kbd>B</kbd>+clic Branch · <kbd>S</kbd>+clic Sequence · <kbd>D</kbd>+clic Delay</div>
+    <div><kbd>Ctrl</kbd>+arrastrar variable = Get · <kbd>Alt</kbd>+arrastrar = Set</div>
+    <div><kbd>Alt</kbd>+clic en pin: quitar cables</div>
+    <div><kbd>Ctrl</kbd>+arrastrar cable: moverlo a otro pin</div>
+    <div><kbd>C</kbd> con nodos seleccionados: comentario</div>
+    <div><kbd>Q</kbd> enderezar conexiones</div>
+    <div>Doble clic en cable: nodo Reroute</div>
+    <div><kbd>Ctrl</kbd>+<kbd>W</kbd> duplicar nodos</div>
+    <div><kbd>F9</kbd> breakpoint en un nodo</div>
+    <div><kbd>F</kbd> centrar en la selección (viewport)</div>
+    <div><kbd>End</kbd> apoyar el objeto en el suelo</div>
+    <div>Clic derecho en nodos → <i>Collapse to Function</i></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Prefijo</th><th>Tipo de asset</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td>BP_</td><td>Blueprint Actor / Character</td><td>BP_Enemigo, BP_Puerta</td></tr>
+      <tr><td>BPI_</td><td>Blueprint Interface</td><td>BPI_Interactuable</td></tr>
+      <tr><td>AIC_</td><td>AI Controller</td><td>AIC_Enemigo</td></tr>
+      <tr><td>BT_ / BB_</td><td>Behavior Tree / Blackboard</td><td>BT_Enemigo, BB_Enemigo</td></tr>
+      <tr><td>BTT_ / BTS_ / BTD_</td><td>Task / Service / Decorator</td><td>BTT_Atacar</td></tr>
+      <tr><td>WBP_</td><td>Widget Blueprint</td><td>WBP_HUD</td></tr>
+      <tr><td>E_ / S_ / DT_</td><td>Enum / Struct / Data Table</td><td>E_EstadoIA</td></tr>
+      <tr><td>IA_ / IMC_</td><td>Input Action / Mapping Context</td><td>IA_Saltar</td></tr>
+      <tr><td>GM_ / GI_ / SG_</td><td>Game Mode / Game Instance / SaveGame</td><td>GM_Examen</td></tr>
+      <tr><td>ABP_ / AM_ / BS_</td><td>Anim Blueprint / Montage / Blend Space</td><td>AM_Ataque</td></tr>
+      <tr><td>M_ / MI_ / T_ / SM_</td><td>Material / Instancia / Textura / Static Mesh</td><td>MI_EnemigoRojo</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 18 ESTRATEGIA -->
+<section id="estrategia">
+  <h2><span class="tag">18</span>Estrategia para el examen</h2>
+  <ol class="steps">
+    <li><div><b>Lee todo el enunciado</b> y apunta qué método de comunicación pide cada parte. Si dice "sin Cast", es Interface o Dispatcher.</div></li>
+    <li><div><b>Parte del Third Person Template</b>: ya tienes personaje, input y cámara. Duplica el personaje para hacer el enemigo (o crea un Character y pon la malla Manny).</div></li>
+    <li><div><b>Monta por capas y prueba cada una</b>: primero que el enemigo se mueva a un punto; después la patrulla; después la persecución; después el ataque. Cada capa con Print String.</div></li>
+    <li><div><b>Nombra bien</b> (prefijos) y pon <b>comentarios</b> (<kbd>C</kbd>) explicando qué hace cada bloque y por qué usas Interface o Dispatcher. Eso puntúa.</div></li>
+    <li><div><b>Guarda a menudo</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> guarda todo) y compila cada BP antes de probar.</div></li>
+    <li><div>Si algo no va, <b>la checklist de errores</b> de abajo. No te quedes atascado más de 15 minutos en lo mismo: sigue con otra parte.</div></li>
+  </ol>
+</section>
+
+<!-- 19 EJERCICIOS -->
+<section id="ejercicios">
+  <h2><span class="tag">19</span>Ejercicios tipo examen, resueltos paso a paso</h2>
+  <p>Ordenados de más a menos probable según lo que ha dicho el profe (IA, interfaces, dispatchers) y lo que hicisteis en la torreta y el Captain Toad. Intenta cada uno sin mirar y despliega la solución cuando lo tengas o te atasques.</p>
+
+  <h3>IA</h3>
+  <div class="quiz">
+    <details><summary>1 · Enemigo que patrulla entre puntos y persigue al jugador al verlo; si lo pierde, vuelve a patrullar (sin Behavior Tree).</summary><div class="a"><ol class="steps">
+      <li><div>Coloca un <b>Nav Mesh Bounds Volume</b> que cubra el suelo y comprueba con <kbd>P</kbd> que sale verde.</div></li>
+      <li><div>Crea <code>BP_Enemigo</code> (Character), pon la malla y el ABP. En Class Defaults: <i>AI Controller Class</i> = AIController, <i>Auto Possess AI</i> = Placed in World or Spawned. Desmarca <i>Use Controller Rotation Yaw</i> y marca <i>Orient Rotation to Movement</i>.</div></li>
+      <li><div>Variables: <code>Puntos</code> (Target Point, Array, Instance Editable), <code>Indice</code> (int), <code>Persiguiendo</code> (bool). Coloca 3 Target Points y asígnalos al enemigo.</div></li>
+      <li><div>Custom Event <code>Patrullar</code>: Branch (NOT Persiguiendo) → AI Move To (Pawn = Self, Target Actor = Puntos[Indice]) → On Success → <code>Indice = (Indice + 1) % Length(Puntos)</code> → Delay 1 → Patrullar. Llámalo desde BeginPlay.</div></li>
+      <li><div>Añade el componente <b>PawnSensing</b> (o AIPerception con Sight y las 3 casillas de afiliación).</div></li>
+      <li><div><code>On See Pawn</code> → Cast To BP_ThirdPersonCharacter → SET Persiguiendo = true → Set Max Walk Speed 500 → AI Move To (Target Actor = jugador). Guarda la hora: <code>SET UltimaVez = Get Game Time in Seconds</code>.</div></li>
+      <li><div>Timer de 0.5 s en bucle: si Persiguiendo y <code>GameTime − UltimaVez &gt; 2</code> → Persiguiendo = false → velocidad 200 → Patrullar. (Con AIPerception usa directamente <i>Successfully Sensed</i> = false.)</div></li>
+      <li><div>Prueba: Print String en cada rama. Si no se mueve, revisa la checklist de IA.</div></li>
+    </ol></div></details>
+
+    <details><summary>2 · El mismo enemigo, pero con Behavior Tree y Blackboard.</summary><div class="a"><ol class="steps">
+      <li><div>Crea <code>AIC_Enemigo</code> (AIController), <code>BB_Enemigo</code> y <code>BT_Enemigo</code>. Asigna AIC_Enemigo como AI Controller Class del enemigo y BB_Enemigo en el BT.</div></li>
+      <li><div>Keys del Blackboard: <code>Objetivo</code> (Object, Base Class Actor) y <code>PuntoDestino</code> (Vector).</div></li>
+      <li><div>AIC_Enemigo: <code>Event On Possess → Run Behavior Tree (BT_Enemigo)</code>.</div></li>
+      <li><div>Añade <b>AIPerception</b> al controller con Sight. <code>On Target Perception Updated → Break AIStimulus → Branch (Successfully Sensed)</code> → True: <code>Get Blackboard → Set Value as Object ("Objetivo", Actor)</code>; False: <code>Clear Value ("Objetivo")</code>.</div></li>
+      <li><div>Task <code>BTT_PuntoAleatorio</code>: Receive Execute AI → Get Random Location in Navigable Radius (Controlled Pawn, 1500) → Set Blackboard Value as Vector (PuntoKey) → <b>Finish Execute (true)</b>.</div></li>
+      <li><div>Árbol: ROOT → <b>Selector</b> → [<b>Sequence</b> con decorador Blackboard <i>Objetivo Is Set</i>, Observer aborts <b>Both</b> → Move To (Objetivo)] y [Sequence → BTT_PuntoAleatorio → Move To (PuntoDestino) → Wait 2].</div></li>
+      <li><div>Play con el BT abierto: verás qué rama está activa al acercarte y alejarte.</div></li>
+    </ol></div></details>
+
+    <details><summary>3 · El enemigo ataca cuando está cerca y tiene vida: al morir avisa al Game Mode (suma puntos).</summary><div class="a"><ol class="steps">
+      <li><div>Añade a BP_Enemigo el componente de vida (<code>AC_Health</code> como en tu Captain Toad, o variable Vida + Event AnyDamage).</div></li>
+      <li><div>Timer 0.3 s → <code>Get Distance To (jugador)</code> → si &lt; 150 y <code>PuedeAtacar</code>: Stop Movement → Play Anim Montage (AM_Ataque) → Apply Damage (jugador, 1) → PuedeAtacar = false → Delay 1.5 → PuedeAtacar = true.</div></li>
+      <li><div>Selecciona el componente AC_Health → Details → <b>On Death +</b>.</div></li>
+      <li><div>On Death → <code>Get Game Mode → Cast To BP_GameMode → SumarPuntos(100)</code> → desactivar colisión → Destroy Actor (o Set Life Span 2 con animación de muerte).</div></li>
+      <li><div>En BP_GameMode: <code>SumarPuntos</code> → Puntos += N → <code>Call OnPuntosCambiados(Puntos)</code>. El HUD se suscribe en su Construct, igual que con las monedas.</div></li>
+    </ol></div></details>
+
+    <details><summary>4 · Spawner: crea un enemigo cada 5 s hasta 5; cuando mueren todos se abre una puerta.</summary><div class="a"><ol class="steps">
+      <li><div>BP_Enemigo: dispatcher <code>OnMuerto</code>; al morir hace Call OnMuerto y luego Destroy. Auto Possess AI = <b>Placed in World or Spawned</b>.</div></li>
+      <li><div>BP_Spawner: variables <code>Creados</code>, <code>Muertos</code> (int), <code>Handle</code> (Timer Handle), <code>Puerta</code> (Actor, Instance Editable).</div></li>
+      <li><div>BeginPlay → Set Timer by Event (5, Looping) → SET Handle. Custom Event <code>Spawnear</code>.</div></li>
+      <li><div>Spawnear → Spawn Actor from Class (BP_Enemigo, Get Actor Transform) → <code>Bind Event to OnMuerto</code> (Target = Return Value) → Custom Event EnemigoMuerto. Creados + 1 → si Creados == 5 → Clear and Invalidate Timer (Handle).</div></li>
+      <li><div>EnemigoMuerto → Muertos + 1 → si Muertos == 5 → <code>SwitchON (Message)</code> a Puerta (interfaz I_Signal, como en tu Captain Toad).</div></li>
+    </ol></div></details>
+
+    <details><summary>5 · Guardia que oye ruidos: va al sitio, espera 3 s y vuelve a su puesto.</summary><div class="a"><ol class="steps">
+      <li><div>AIPerception con <b>Hearing</b> (Hearing Range 2000, afiliación con las 3 casillas).</div></li>
+      <li><div>BeginPlay del guardia: SET <code>PosInicial</code> = Get Actor Location, <code>RotInicial</code> = Get Actor Rotation.</div></li>
+      <li><div>En el jugador, al correr o disparar: <code>Report Noise Event</code> (Location = Get Actor Location, Loudness 1, Instigator = self).</div></li>
+      <li><div>On Target Perception Updated → <code>Get Sense Class for Stimulus == AISense_Hearing</code> → AI Move To (Destination = Stimulus Location).</div></li>
+      <li><div>On Success → Delay 3 → AI Move To (PosInicial) → On Success → Set Actor Rotation (RotInicial).</div></li>
+    </ol></div></details>
+
+    <details><summary>6 · Enemigo que huye cuando le queda menos del 30 % de vida.</summary><div class="a"><ol class="steps">
+      <li><div>Enum <code>E_EstadoIA</code>: Patrulla, Persecucion, Ataque, Huida. Variable <code>Estado</code>.</div></li>
+      <li><div>Al recibir daño (On Health Changed): si <code>NewHealth / MaxHealth &lt; 0.3</code> → Estado = Huida → Set Max Walk Speed 600.</div></li>
+      <li><div>Timer PensarIA → Switch on E_EstadoIA → Huida → <code>Huir</code>.</div></li>
+      <li><div>Huir: <code>Destino = MiLoc + Normalize(MiLoc − LocJugador) × 800</code> → Project Point to Navigation → AI Move To (Destination).</div></li>
+      <li><div>Con BT: rama Huir la primera a la izquierda con decorador propio <code>BTD_PocaVida</code> (Perform Condition Check AI devuelve Vida &lt; 30).</div></li>
+    </ol></div></details>
+
+    <details><summary>7 · Compañero que te sigue; si te alejas más de 1500 se teletransporta a tu lado.</summary><div class="a"><ol class="steps">
+      <li><div>BP_Compañero (Character con IA, NavMesh en el nivel).</div></li>
+      <li><div>BeginPlay → Set Timer by Event (0.5, Looping) → Custom Event Seguir.</div></li>
+      <li><div>Seguir → Get Distance To (Get Player Character) → Branch (&gt; 1500).</div></li>
+      <li><div>True → <code>Teleport</code> (Dest Location = LocJugador − ForwardJugador × 200).</div></li>
+      <li><div>False → AI Move To (Target Actor = jugador, <b>Acceptance Radius 200</b>) para que no te empuje.</div></li>
+    </ol></div></details>
+  </div>
+
+  <h3>Comunicación entre Blueprints</h3>
+  <div class="quiz">
+    <details><summary>8 · Una palanca y una placa de presión activan varios receptores distintos (puerta, plataforma, cañón). Tipo Captain Toad.</summary><div class="a"><ol class="steps">
+      <li><div>Crea 2 interfaces: <code>I_Interactuable</code> (función <code>Interact(Activador: Actor)</code>) e <code>I_Signal</code> (funciones <code>SwitchON</code> y <code>SwitchOff</code>).</div></li>
+      <li><div>Padre emisor <code>BP_ObjetoInteractuable</code>: implementa I_Interactuable, variables <code>IsOn</code> (bool) y <code>TargetActors</code> (Actor, Array, Instance Editable).</div></li>
+      <li><div>En el padre, función <code>SetState(NewState)</code>: si NewState != IsOn → SET IsOn → For Each TargetActors → IsOn ? <code>SwitchON (Message)</code> : <code>SwitchOff (Message)</code>.</div></li>
+      <li><div>Hijo <code>BP_Palanca</code> (Create Child Blueprint Class): Event Interact → SetState(NOT IsOn).</div></li>
+      <li><div>Hijo <code>BP_PlacaPresion</code>: Begin/End Overlap → SetState(hay algo encima). Por peso: sumar Get Mass de los componentes que simulan física y comparar con MassToPress.</div></li>
+      <li><div>Receptores (implementan I_Signal en Class Settings): Puerta → Timeline Play/Reverse; Plataforma → Timeline con VLerp; Cañón → Set Timer / Clear Timer.</div></li>
+      <li><div>Jugador: IA_Interactuar → Sphere Overlap Actors → For Each → Does Implement Interface (I_Interactuable) → <code>Interact (Message)</code> con Activador = self.</div></li>
+      <li><div>En el nivel: selecciona la palanca → TargetActors → <b>+</b> y cuentagotas sobre la puerta y el cañón.</div></li>
+    </ol></div></details>
+
+    <details><summary>9 · Una palanca abre tres puertas a la vez, usando Event Dispatcher.</summary><div class="a"><ol class="steps">
+      <li><div>BP_Palanca: My Blueprint → Event Dispatchers → <b>+</b> → <code>OnActivada</code> (input <code>Encendida: bool</code>).</div></li>
+      <li><div>BP_Palanca: al interactuar → Encendida = NOT Encendida → <code>Call OnActivada(Encendida)</code>.</div></li>
+      <li><div>BP_Puerta: variable <code>PalancaRef</code> (BP_Palanca, Instance Editable).</div></li>
+      <li><div>BP_Puerta BeginPlay → Is Valid (PalancaRef) → <code>Bind Event to OnActivada</code> → del pin Event saca un Custom Event <code>AlCambiar(Encendida)</code>.</div></li>
+      <li><div>AlCambiar → Branch Encendida → Timeline Play / Reverse.</div></li>
+      <li><div>Coloca 3 puertas y asigna la misma palanca a cada una con el cuentagotas. Explica en un comentario: el receptor conoce al emisor, la palanca no sabe cuántas puertas hay.</div></li>
+    </ol></div></details>
+
+    <details><summary>10 · Pulsar E para abrir puertas, coger objetos y hablar con NPC, sin Cast.</summary><div class="a"><ol class="steps">
+      <li><div>Interfaz <code>BPI_Interactuable</code> con <code>Interactuar(Quien: Actor)</code>.</div></li>
+      <li><div>Puerta, Objeto y NPC: Class Settings → Implemented Interfaces → Add. Compila.</div></li>
+      <li><div>Puerta: Event Interactuar → FlipFlop → Timeline Play / Reverse.</div></li>
+      <li><div>Objeto: Event Interactuar → (otra interfaz <code>BPI_Inventario.Añadir</code> sobre Quien) → Destroy Actor.</div></li>
+      <li><div>NPC: Event Interactuar → Create Widget WBP_Dialogo → Add to Viewport.</div></li>
+      <li><div>Jugador: Input Action IA_Interactuar (tecla E en el IMC) → Line Trace desde la cámara 300 unidades → Branch (Return Value) → Break Hit Result → <code>Interactuar (Message)</code> con Target = Hit Actor y Quien = self.</div></li>
+    </ol></div></details>
+
+    <details><summary>11 · Coleccionables (monedas y cristales) con herencia; al conseguir 5 cristales sale "Has ganado".</summary><div class="a"><ol class="steps">
+      <li><div>Padre <code>BP_Collectable</code>: Sphere + Static Mesh + Rotating Movement. Custom Event <code>Collect</code> (vacío en el padre). Overlap → Cast To jugador → Collect → Destroy Actor.</div></li>
+      <li><div>Hijos <code>BP_Coin</code> y <code>BP_Crystal</code>: My Blueprint → Functions → Override → Collect → clic derecho → <i>Add call to parent function</i> → Get Game Mode → Cast To BP_GameMode → AddCoin / AddCrystal.</div></li>
+      <li><div>BP_GameMode: variables Coins, Crystals, CrystalsToWin (5). Dispatchers <code>OnCoinsChanged(NewCoins)</code>, <code>OnCrystalsChanged(NewCrystals)</code>, <code>OnGameWon</code>.</div></li>
+      <li><div>AddCrystal → Crystals + 1 → Call OnCrystalsChanged → si Crystals ≥ CrystalsToWin → WinGame.</div></li>
+      <li><div>WinGame → Create Widget WBP_Win → Add to Viewport → Set Show Mouse Cursor → Set Input Mode UI Only → Set Game Paused (true).</div></li>
+      <li><div>WBP_Win: botón Play Again → On Clicked → Set Game Paused (false) → Set Input Mode Game Only → Open Level (Get Current Level Name).</div></li>
+      <li><div>Asigna BP_GameMode en World Settings → GameMode Override.</div></li>
+    </ol></div></details>
+
+    <details><summary>12 · HUD con monedas, cristales "3/5" y corazones de vida.</summary><div class="a"><ol class="steps">
+      <li><div>WBP_HUD: Text Blocks <code>CoinsText</code>, <code>CrystalsText</code> (Is Variable) y un Horizontal Box <code>HeartsBox</code>.</div></li>
+      <li><div>Crea el HUD en el Player Controller: Event On Possess (o BeginPlay) → Create Widget WBP_HUD → Add to Viewport.</div></li>
+      <li><div>Event Construct → Get Game Mode → Cast → SET ReferenciaGameMode → Bind Event to OnCoinsChanged y OnCrystalsChanged.</div></li>
+      <li><div>UpdateCrystals(NewCrystals) → Format Text "{0}/{1}" (NewCrystals, CrystalsToWin) → SetText (CrystalsText).</div></li>
+      <li><div>Get Owning Player Pawn → Get Component by Class (AC_Health) → Bind Event to OnHealthChanged → UpdateHearts.</div></li>
+      <li><div>UpdateHearts(NewHealth, MaxHealth): la primera vez, For Loop 0..MaxHealth−1 → Create Widget WBP_Heart → Add Child to Horizontal Box → guardar en array Hearts. Después, For Each Hearts → SetFilled(Index &lt; NewHealth).</div></li>
+      <li><div>WBP_Heart.SetFilled(bFilled) → Select (Full / Empty texture) → Set Brush from Texture.</div></li>
+    </ol></div></details>
+
+    <details><summary>13 · Componente de vida reutilizable (Actor Component) para jugador, enemigos y cajas.</summary><div class="a"><ol class="steps">
+      <li><div>Content Browser → Blueprint Class → <b>Actor Component</b> → <code>AC_Health</code>.</div></li>
+      <li><div>Variables: MaxHealth (Instance Editable), currentHealth, IsDead, IsInvulnerable, InvulnerableTime. Dispatchers: <code>OnHealthChanged(NewHealth, MaxHealth)</code> y <code>OnDeath</code>.</div></li>
+      <li><div>BeginPlay: currentHealth = MaxHealth → <code>Get Owner → Bind Event to On Take Any Damage</code> → Custom Event HandleAnyDamage.</div></li>
+      <li><div>HandleAnyDamage → si IsDead OR IsInvulnerable, nada → si no, RemoveHealth(Damage).</div></li>
+      <li><div>RemoveHealth → Clamp → Call OnHealthChanged → si ≤ 0: IsDead = true, Call OnDeath; si no: IsInvulnerable = true → Set Timer (InvulnerableTime) → EndInvulnerability.</div></li>
+      <li><div>Añádelo al jugador y al enemigo con Add Component. En cada uno, selecciona el componente → Details → On Death + para decidir qué hace al morir.</div></li>
+      <li><div>Quien hace daño: <code>Get Component by Class (AC_Health)</code> → Is Valid → Apply Damage. Nunca necesita saber la clase.</div></li>
+    </ol></div></details>
+
+    <details><summary>14 · Coger y soltar objetos con una tecla.</summary><div class="a"><ol class="steps">
+      <li><div>Jugador: componente Scene <code>CarryPoint</code> delante del pecho. Variable <code>ObjectCarry</code> (BP_PickableObject).</div></li>
+      <li><div>BP_PickableObject: Static Mesh con Simulate Physics. Funciones PickUp(CarryPoint) y Drop(DropLocation).</div></li>
+      <li><div>PickUp: Set Simulate Physics (false) → Set Collision Response to Channel (Pawn, Ignore) → Attach Component to Component (Parent = CarryPoint, Snap to Target).</div></li>
+      <li><div>Drop: Detach From Actor (Keep World) → Set Actor Location (DropLocation) → Collision Pawn Block → Set Simulate Physics (true).</div></li>
+      <li><div>Jugador IA_Grab: Is Valid (ObjectCarry) → sí: Drop(loc + forward × 100) y ObjectCarry = None; no: Sphere Overlap Actors → For Each → Cast To BP_PickableObject → PickUp → SET ObjectCarry.</div></li>
+    </ol></div></details>
+
+    <details><summary>15 · Llave y candado: sin llave la puerta no abre y aparece "Necesitas la llave".</summary><div class="a"><ol class="steps">
+      <li><div>BP_Key hija de BP_PickableObject (el jugador la lleva).</div></li>
+      <li><div>BP_Candado hijo de BP_ObjetoInteractuable con TargetActors = la puerta.</div></li>
+      <li><div>Candado: Sphere overlap → Cast To BP_Key → SetState(true) → Destroy Actor (llave) → Destroy Actor (self).</div></li>
+      <li><div>La puerta recibe SwitchON y se abre.</div></li>
+      <li><div>Mensaje: si el jugador interactúa con el candado sin llave (Event Interact) → Create Widget o Print String "Necesitas la llave".</div></li>
+    </ol></div></details>
+  </div>
+
+  <h3>Torreta y vectores</h3>
+  <div class="quiz">
+    <details><summary>16 · Torreta con cono de visión (producto escalar) que gira hacia el jugador. Tu Repaso Torreta.</summary><div class="a"><ol class="steps">
+      <li><div>BP_Turret: TurretBase + TurretTop + Arrow. Variables RangoVision, AnguloVision, VelocidadGiro (Instance Editable), Player.</div></li>
+      <li><div>BeginPlay → Get Player Character → SET Player.</div></li>
+      <li><div>Tick → DirJugador = LocJugador − LocTurretTop; Distancia = VSize(DirJugador).</div></li>
+      <li><div>Angulo = Acos(Dot(Forward de TurretTop, DirJugador / Distancia)) (en grados).</div></li>
+      <li><div>Branch (Distancia ≤ RangoVision AND Angulo ≤ AnguloVision) → Line Trace (si choca con pared, no lo ve).</div></li>
+      <li><div>Si lo ve → Sign(Dot(Right Vector, DirJugador)) × VelocidadGiro × Delta Seconds → Make Rotator (Yaw) → Add World Rotation (TurretTop).</div></li>
+    </ol></div></details>
+
+    <details><summary>17 · La torreta dispara balas cuando apunta al jugador y deja de disparar al perderlo.</summary><div class="a"><ol class="steps">
+      <li><div>BP_Bala: Sphere (raíz, BlockAllDynamic) + Mesh + <b>Projectile Movement</b> (Initial/Max Speed 2000, Gravity 0) + Initial Life Span 3.</div></li>
+      <li><div>BP_Bala On Component Hit → Get Component by Class (AC_Health) → Is Valid → Apply Damage → Destroy Actor.</div></li>
+      <li><div>BP_Turret: variable bool <code>Disparando</code> y <code>FireTimer</code> (Timer Handle).</div></li>
+      <li><div>En el Tick, tras calcular: si lo ve y <code>Angulo &lt; 5</code> y NOT Disparando → Set Timer by Event (Fire, 0.5, Looping) → SET FireTimer → Disparando = true.</div></li>
+      <li><div>Si no lo ve y Disparando → Clear and Invalidate Timer (FireTimer) → Disparando = false.</div></li>
+      <li><div>Fire → Spawn Actor from Class (BP_Bala, transform del Arrow, Owner = self).</div></li>
+    </ol></div></details>
+
+    <details><summary>18 · Cañón activado por palanca que dispara cada X segundos.</summary><div class="a"><ol class="steps">
+      <li><div>BP_Cannon implementa I_Signal. Variables Cadencia (Instance Editable) y FireTimer.</div></li>
+      <li><div>Event SwitchON → Set Timer by Event (Fire, Cadencia, Looping) → SET FireTimer.</div></li>
+      <li><div>Event SwitchOff → Clear and Invalidate Timer by Handle (FireTimer).</div></li>
+      <li><div>Fire → Get World Transform (Arrow) → Spawn Actor from Class (BP_Bala).</div></li>
+      <li><div>En el nivel: añade el cañón al array TargetActors de la palanca.</div></li>
+    </ol></div></details>
+  </div>
+
+  <h3>Otros temas</h3>
+  <div class="quiz">
+    <details><summary>19 · Pinchos que matan al instante y el jugador reaparece.</summary><div class="a"><ol class="steps">
+      <li><div>BP_Pinchos: Box Collision → On Component Begin Overlap → Get Component by Class (AC_Health) sobre Other Actor → Is Valid → Apply Damage (999).</div></li>
+      <li><div>Jugador: On Death (AC_Health) → Disable Input (Get Player Controller) → Delay 1.5 → Get Game Mode → Cast → RestartLevel.</div></li>
+      <li><div>RestartLevel en el Game Mode → Open Level (Get Current Level Name).</div></li>
+      <li><div>Alternativa con checkpoint: guardar la posición en el Game Mode al tocar un checkpoint y hacer Set Actor Location + curar en lugar de reiniciar.</div></li>
+    </ol></div></details>
+
+    <details><summary>20 · Ataque cuerpo a cuerpo con montage que hace daño en el frame justo.</summary><div class="a"><ol class="steps">
+      <li><div>Crea un Anim Montage <code>AM_Attack</code> desde la animación de ataque. En la pista Notifies, clic derecho → Add Notify → <b>Montage Notify</b> llamado <code>Hit</code> en el frame del golpe.</div></li>
+      <li><div>En el ABP, en el AnimGraph, pon un nodo <b>Slot (DefaultSlot)</b> entre la máquina de estados y Output Pose.</div></li>
+      <li><div>Jugador IA_Attack → Branch (NOT IsAttacking) → IsAttacking = true → <b>Play Montage</b> (AM_Attack).</div></li>
+      <li><div>On Notify Begin → Notify Name == "Hit" → DoAttackHit. On Completed / On Interrupted → IsAttacking = false.</div></li>
+      <li><div>DoAttackHit → Sphere Overlap Actors (Loc + Forward × AttackRadius, radio 100, ignorar self) → For Each → Apply Damage (AttackDamage).</div></li>
+    </ol></div></details>
+
+    <details><summary>21 · Puntuación que se conserva al pasar de nivel y se guarda al cerrar el juego.</summary><div class="a"><ol class="steps">
+      <li><div>Crea <code>GI_Examen</code> (Game Instance) y asígnalo en Project Settings → Maps &amp; Modes → Game Instance Class.</div></li>
+      <li><div>GI_Examen: variable Puntos y función SumarPuntos.</div></li>
+      <li><div>Desde cualquier BP: Get Game Instance → Cast To GI_Examen → SumarPuntos(100).</div></li>
+      <li><div>Para guardar: crea <code>SG_Partida</code> (SaveGame) con Puntos. Create Save Game Object → Cast → SET Puntos → Save Game to Slot ("Slot1", 0).</div></li>
+      <li><div>Al arrancar (Event Init de la Game Instance): Does Save Game Exist → Load Game from Slot → Cast → leer Puntos.</div></li>
+    </ol></div></details>
+
+    <details><summary>22 · Plataforma que sube y baja en bucle, o solo cuando la activan.</summary><div class="a"><ol class="steps">
+      <li><div>BP_Plataforma: Static Mesh. Variables <code>Altura</code> (Vector, Instance Editable, con <i>Show 3D Widget</i>) y <code>StartLocation</code>.</div></li>
+      <li><div>BeginPlay → SET StartLocation = Get Relative Location (Mesh).</div></li>
+      <li><div>Timeline con pista Alpha 0→1 en 2 s. Update → VLerp(StartLocation, StartLocation + Altura, Alpha) → Set Relative Location.</div></li>
+      <li><div>En bucle: Finished → FlipFlop → Reverse / Play (o marca Loop en el Timeline con una curva 0→1→0).</div></li>
+      <li><div>Activada: implementa I_Signal → SwitchON → Play, SwitchOff → Reverse.</div></li>
+    </ol></div></details>
+  </div>
+</section>
+
+<!-- 20 ERRORES -->
+<section id="errores">
+  <h2><span class="tag">20</span>Checklist cuando algo no funciona</h2>
+  <div class="cols">
+    <div class="card"><h4>La IA no se mueve</h4>
+      <ul class="check">
+        <li>¿Hay NavMesh debajo? <kbd>P</kbd> y verde.</li>
+        <li>¿AI Controller Class asignado?</li>
+        <li>¿Auto Possess AI correcto (spawned)?</li>
+        <li>¿Pawn de AI Move To conectado (Self / Get Controlled Pawn)?</li>
+        <li>¿El destino está dentro del NavMesh?</li>
+        <li>¿Max Walk Speed &gt; 0?</li>
+        <li>¿Move To en Tick? Quítalo.</li>
+        <li>¿El NavMesh se rompió al mover cosas? Build → Build Paths.</li>
+      </ul></div>
+    <div class="card"><h4>El Behavior Tree no avanza</h4>
+      <ul class="check">
+        <li>¿Run Behavior Tree en On Possess?</li>
+        <li>¿BT con su Blackboard Asset asignado?</li>
+        <li>¿Finish Execute en todas las ramas de tus tasks?</li>
+        <li>¿Key Selector asignado en el nodo del BT?</li>
+        <li>¿Nombre de key exacto?</li>
+        <li>¿Decorador con Observer aborts?</li>
+        <li>¿Key Object con Base Class Actor?</li>
+      </ul></div>
+    <div class="card"><h4>La comunicación no llega</h4>
+      <ul class="check">
+        <li>¿Referencia válida? (Print String, Is Valid)</li>
+        <li>¿Variable asignada en el nivel con el cuentagotas?</li>
+        <li>¿Interfaz añadida en Class Settings y compilada?</li>
+        <li>¿Llamas al Message (sobre) y no a la función local?</li>
+        <li>¿Bind hecho antes del Call?</li>
+        <li>¿Generate Overlap Events en ambos?</li>
+        <li>¿La percepción detecta Neutrals?</li>
+        <li>¿Input: Add Mapping Context hecho?</li>
+      </ul></div>
+  </div>
+  <div class="box ok"><b class="k">Truco de examen</b> Pon <code>Print String</code> en cada paso para ver hasta dónde llega la ejecución. En Play, con el Blueprint abierto, elige la instancia en el desplegable <i>Debug Object</i>: verás los cables encenderse. Y mira el <b>Message Log</b> al parar: los "Accessed None" dicen el nodo exacto.</div>
+</section>
+
+<!-- 21 QUIZ -->
+<section id="quiz" style="border-bottom:0">
+  <h2><span class="tag">21</span>Autoevaluación</h2>
+  <p>Responde mentalmente y despliega para comprobar.</p>
+  <h3>Comunicación</h3>
+  <div class="quiz">
+    <details><summary>¿Qué diferencia hay entre Interface y Event Dispatcher?</summary><div class="a">Interface: el emisor llama a un receptor concreto (necesita su referencia) sin conocer su clase. Dispatcher: el emisor avisa a todos los suscritos sin conocerlos; son los receptores quienes necesitan la referencia al emisor.</div></details>
+    <details><summary>¿Cuándo aparece la función de una interfaz como evento y cuándo como función?</summary><div class="a">Sin outputs → evento en el Event Graph. Con outputs (devuelve valor) → función con su propio grafo.</div></details>
+    <details><summary>Mando un Message de interfaz a un actor que no la implementa. ¿Qué pasa?</summary><div class="a">Nada: no da error ni hace nada. Si la función devuelve algo, recibes el valor por defecto.</div></details>
+    <details><summary>¿Qué nodo usas para que un objeto genérico "Other Actor" se convierta en tu BP_Jugador?</summary><div class="a">Cast To BP_Jugador. Si el actor no es de esa clase, sale por Cast Failed.</div></details>
+    <details><summary>¿Por qué se dice que el Cast "acopla"?</summary><div class="a">El Blueprint que castea depende de la clase destino y la carga en memoria. Si la clase cambia o se borra, se rompe. Las interfaces evitan esa dependencia.</div></details>
+    <details><summary>Hago Bind Event a un dispatcher pero el evento nunca se ejecuta. Tres posibles causas.</summary><div class="a">1) La referencia al emisor está vacía (no asignada en el nivel). 2) El Bind ocurre después del Call. 3) El emisor nunca hace Call (o hace Call de otro dispatcher).</div></details>
+    <details><summary>¿Por qué no usar Get All Actors of Class en Tick?</summary><div class="a">Recorre todos los actores del nivel cada frame: muy lento. Se usa una vez (BeginPlay) y se guarda el resultado.</div></details>
+    <details><summary>¿Dónde guardarías la puntuación para que no se pierda al cambiar de nivel?</summary><div class="a">En la Game Instance (o en un SaveGame si debe sobrevivir a cerrar el juego). El Game Mode se destruye con el nivel.</div></details>
+    <details><summary>¿Cómo le pasas un dato a un actor justo al spawnearlo?</summary><div class="a">Variable con Instance Editable + Expose on Spawn: aparece como pin en Spawn Actor from Class.</div></details>
+    <details><summary>Desde un widget, ¿cómo llegas al personaje del jugador?</summary><div class="a">Get Owning Player Pawn (o Get Player Character) y Cast To BP_Jugador.</div></details>
+  </div>
+  <h3>IA</h3>
+  <div class="quiz">
+    <details><summary>Llamo a AI Move To y justo después pongo un Print "He llegado". ¿Por qué se imprime antes de llegar?</summary><div class="a">Porque AI Move To es latente: el pin de ejecución superior sale inmediatamente. Lo que ocurre al llegar va en <b>On Success</b>.</div></details>
+    <details><summary>Mis enemigos colocados en el mapa se mueven, pero los que hago con Spawn Actor no. ¿Por qué?</summary><div class="a">Auto Possess AI está en "Placed in World". Cámbialo a <b>Placed in World or Spawned</b>.</div></details>
+    <details><summary>¿Qué cuatro cosas necesita un personaje para moverse con IA?</summary><div class="a">NavMesh Bounds Volume, un Pawn/Character con AI Controller Class, que el controller lo posea (Auto Possess AI) y un nodo de movimiento (AI Move To, Move To del BT…).</div></details>
+    <details><summary>¿Diferencia entre AI Move To y Simple Move to Location?</summary><div class="a">AI Move To avisa con On Success / On Fail y acepta Target Actor; Simple Move no avisa al llegar. Simple Move también funciona con el Player Controller.</div></details>
+    <details><summary>¿Destination o Target Actor para perseguir al jugador?</summary><div class="a">Target Actor: sigue al actor aunque se mueva. Destination es un punto fijo calculado en ese momento.</div></details>
+    <details><summary>¿Qué es el Acceptance Radius y qué pasa si lo dejas en 0 al perseguir?</summary><div class="a">La distancia a la que se considera que ha llegado. Con 0 intenta meterse dentro del jugador y se queda empujando.</div></details>
+    <details><summary>La AI Perception no detecta al jugador aunque está delante. ¿Qué miras primero?</summary><div class="a">Detection by Affiliation: marcar Neutrals (y Friendlies, Enemies). Después, el radio y el ángulo de visión, y que el componente tenga la config de Sight.</div></details>
+    <details><summary>¿Cómo sabes en On Target Perception Updated si lo ha visto o lo ha perdido?</summary><div class="a">Break AIStimulus → Successfully Sensed: true = lo detecta, false = lo pierde.</div></details>
+    <details><summary>¿Cómo hace ruido el jugador para que la IA lo oiga?</summary><div class="a">Con AI Perception: Report Noise Event (y Hearing config en el AIPerception). Con Pawn Sensing: Pawn Noise Emitter + Make Noise.</div></details>
+    <details><summary>¿Cómo consigues que el enemigo mire hacia donde camina?</summary><div class="a">Desmarcar Use Controller Rotation Yaw y marcar Orient Rotation to Movement en Character Movement.</div></details>
+    <details><summary>Quiero que el NavMesh se actualice cuando una puerta se abre en juego. ¿Qué cambio?</summary><div class="a">Project Settings → Navigation Mesh → Runtime Generation = Dynamic.</div></details>
+  </div>
+  <h3>Behavior Trees</h3>
+  <div class="quiz">
+    <details><summary>¿Selector o Sequence para "si ve al jugador persigue, si no patrulla"?</summary><div class="a">Selector como raíz: prueba Perseguir (con decorador) y si falla pasa a Patrullar. Dentro de cada rama, Sequence para encadenar pasos.</div></details>
+    <details><summary>¿Para qué sirve Observer aborts?</summary><div class="a">Para que el árbol reaccione cuando cambia la key: Self corta la propia rama, Lower Priority corta las ramas de la derecha para entrar en esta, Both hace las dos cosas.</div></details>
+    <details><summary>¿Diferencia entre Decorator y Service?</summary><div class="a">Decorator: condición que permite o no entrar en una rama. Service: código que se ejecuta periódicamente mientras la rama está activa, normalmente para actualizar keys.</div></details>
+    <details><summary>Mi task propia se queda "encendida" para siempre en el BT. ¿Por qué?</summary><div class="a">Falta Finish Execute, o solo se llama en una de las ramas posibles.</div></details>
+    <details><summary>¿Dónde se pone normalmente el Run Behavior Tree?</summary><div class="a">En el AIController, en Event On Possess (o BeginPlay del controller).</div></details>
+    <details><summary>¿Qué tipo de variable se usa en una task para elegir la key desde el editor del BT?</summary><div class="a">Blackboard Key Selector, marcada Instance Editable. Luego se usa con Set Blackboard Value as… / Get Blackboard Value as….</div></details>
+    <details><summary>¿Cómo escribes una key del Blackboard desde el AIController?</summary><div class="a">Get Blackboard → Set Value as Object / Vector / Bool… con Key Name exacto. Para borrarla: Clear Value.</div></details>
+    <details><summary>¿Qué evento ejecuta una task propia y qué pines te da?</summary><div class="a">Event Receive Execute AI, con Owner Controller y Controlled Pawn.</div></details>
+    <details><summary>¿Qué key type usarías para guardar al jugador detectado? ¿Y el punto de patrulla?</summary><div class="a">Object (Base Class: Actor) para el jugador; Vector para el punto.</div></details>
+  </div>
+  <p style="margin-top:28px;color:var(--muted)">Suerte. Si te sobra tiempo antes del examen, móntalo en un proyecto Third Person vacío: enemigo con patrulla y persecución + palanca con dispatcher + E para interactuar con interfaz cubre casi todo el temario.</p>
+</section>
+</main>
+</div>
+
+<script>
+const P={exec:'var(--exec)',obj:'var(--obj)',vec:'var(--vec)',float:'var(--float)',bool:'var(--bool)',del:'var(--del)',struct:'var(--struct)',int:'var(--int)',str:'var(--str)',name:'var(--name)',enum:'var(--enum)'};
+const HC={event:'var(--h-event)',func:'var(--h-func)',pure:'var(--h-pure)',macro:'var(--h-macro)',cast:'var(--h-cast)',msg:'var(--h-msg)',disp:'var(--h-disp)'};
+// pin: [id, label, type, value?]
+const E=['e','','exec'];
+const G={
+cast:{w:960,h:190,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'On Component Begin Overlap (Caja)',out:[E,['oa','Other Actor','obj'],['oc','Other Comp','obj']]},
+ {id:'b',x:350,y:30,k:'cast',t:'Cast To BP_Jugador',in:[E,['o','Object','obj']],out:[E,['f','Cast Failed','exec'],['as','As BP Jugador','obj']]},
+ {id:'c',x:690,y:30,k:'func',t:'Recibir Daño',s:'Target is BP Jugador',in:[E,['t','Target','obj'],['c','Cantidad','float','25.0']],out:[E]}
+],wires:[['a.e','b.e','exec'],['a.oa','b.o','obj'],['b.e','c.e','exec'],['b.as','c.t','obj']]},
+
+coin:{w:1130,h:290,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'On Component Begin Overlap (Esfera)',out:[E,['oa','Other Actor','obj']]},
+ {id:'b',x:320,y:30,k:'cast',t:'Cast To BP_Jugador',in:[E,['o','Object','obj']],out:[E,['f','Cast Failed','exec'],['as','As BP Jugador','obj']]},
+ {id:'g',x:360,y:190,k:'pure',t:'Get Monedas',s:'Target is BP Jugador',in:[['t','Target','obj']],out:[['m','Monedas','int']]},
+ {id:'p',x:600,y:190,k:'pure',t:'Integer + Integer',in:[['a','A','int'],['b','B','int','1']],out:[['r','','int']]},
+ {id:'s',x:640,y:30,k:'func',t:'SET Monedas',s:'Target is BP Jugador',in:[E,['t','Target','obj'],['m','Monedas','int']],out:[E]},
+ {id:'d',x:910,y:30,k:'func',t:'Destroy Actor',in:[E,['t','Target','obj','self']],out:[E]}
+],wires:[['a.e','b.e','exec'],['a.oa','b.o','obj'],['b.e','s.e','exec'],['b.as','s.t','obj'],['b.as','g.t','obj'],['g.m','p.a','int'],['p.r','s.m','int'],['s.e','d.e','exec']]},
+
+castGM:{w:1100,h:220,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Custom Event · Morir',out:[E]},
+ {id:'g',x:40,y:130,k:'pure',t:'Get Game Mode',out:[['r','Return Value','obj']]},
+ {id:'b',x:280,y:30,k:'cast',t:'Cast To GM_Examen',in:[E,['o','Object','obj']],out:[E,['f','Cast Failed','exec'],['as','As GM Examen','obj']]},
+ {id:'c',x:580,y:30,k:'func',t:'Sumar Puntos',s:'Target is GM Examen',in:[E,['t','Target','obj'],['p','Puntos','int','100']],out:[E]},
+ {id:'d',x:870,y:30,k:'func',t:'Destroy Actor',in:[E,['t','Target','obj','self']],out:[E]}
+],wires:[['a.e','b.e','exec'],['g.r','b.o','obj'],['b.e','c.e','exec'],['b.as','c.t','obj'],['c.e','d.e','exec']]},
+
+bpiSend:{w:1060,h:200,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'IA_Interactuar',s:'Enhanced Input Action',out:[['tr','Triggered','exec'],['st','Started','exec'],['co','Completed','exec']]},
+ {id:'s',x:60,y:150,k:'var',out:[['o','Self','obj']]},
+ {id:'b',x:250,y:30,k:'func',t:'Get Overlapping Actors',in:[E,['t','Target','obj']],out:[E,['a','Overlapping Actors','obj']]},
+ {id:'c',x:540,y:30,k:'macro',t:'For Each Loop',in:[['e','Exec','exec'],['a','Array','obj']],out:[['lb','Loop Body','exec'],['el','Array Element','obj'],['c','Completed','exec']]},
+ {id:'d',x:820,y:30,k:'msg',t:'✉ Interactuar (Message)',s:'BPI Interactuable',in:[E,['t','Target','obj'],['q','Quien','obj']],out:[E]},
+ {id:'s2',x:720,y:150,k:'var',out:[['o','Self','obj']]}
+],wires:[['a.st','b.e','exec'],['s.o','b.t','obj'],['b.e','c.e','exec'],['b.a','c.a','obj'],['c.lb','d.e','exec'],['c.el','d.t','obj'],['s2.o','d.q','obj']]},
+
+bpiRecv:{w:880,h:240,nodes:[
+ {id:'a',x:20,y:40,k:'event',t:'Event Interactuar',s:'From BPI Interactuable',out:[E,['q','Quien','obj']]},
+ {id:'b',x:290,y:40,k:'macro',t:'FlipFlop',in:[E],out:[['a','A','exec'],['b','B','exec'],['ia','Is A','bool']]},
+ {id:'c',x:520,y:10,k:'func',t:'Set Relative Rotation',s:'Target is Scene Component',in:[E,['t','Target · Puerta','obj'],['r','New Rotation','vec','Z 90']],out:[E]},
+ {id:'d',x:520,y:130,k:'func',t:'Set Relative Rotation',s:'Target is Scene Component',in:[E,['t','Target · Puerta','obj'],['r','New Rotation','vec','Z 0']],out:[E]}
+],wires:[['a.e','b.e','exec'],['b.a','c.e','exec'],['b.b','d.e','exec']]},
+
+bpiTrace:{w:1300,h:330,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'IA_Interactuar',out:[['st','Started','exec']]},
+ {id:'gl',x:20,y:150,k:'pure',t:'Get World Location (Camara)',out:[['r','Return Value','vec']]},
+ {id:'fw',x:250,y:220,k:'pure',t:'Loc + Forward Vector × 300',in:[['l','Loc','vec']],out:[['r','Fin','vec']]},
+ {id:'tr',x:520,y:30,k:'func',t:'Line Trace By Channel',in:[E,['s','Start','vec'],['en','End','vec'],['c','Trace Channel','name','Visibility']],out:[E,['oh','Out Hit','struct'],['rv','Return Value','bool']]},
+ {id:'bh',x:620,y:220,k:'pure',t:'Break Hit Result',in:[['h','Hit','struct']],out:[['ha','Hit Actor','obj']]},
+ {id:'br',x:850,y:30,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'m',x:1050,y:30,k:'msg',t:'✉ Interactuar (Message)',s:'BPI Interactuable',in:[E,['t','Target','obj']],out:[E]}
+],wires:[['a.st','tr.e','exec'],['gl.r','tr.s','vec'],['gl.r','fw.l','vec'],['fw.r','tr.en','vec'],['tr.oh','bh.h','struct'],['tr.e','br.e','exec'],['tr.rv','br.c','bool'],['br.t','m.e','exec'],['bh.ha','m.t','obj']]},
+
+bpiRetCall:{w:900,h:170,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Custom Event · MirarObjeto',out:[E,['o','Objetivo','obj']]},
+ {id:'b',x:300,y:30,k:'msg',t:'✉ Obtener Nombre (Message)',s:'BPI Interactuable',in:[E,['t','Target','obj']],out:[E,['n','Nombre','str']]},
+ {id:'c',x:620,y:30,k:'func',t:'Print String',in:[E,['s','In String','str']],out:[E]}
+],wires:[['a.e','b.e','exec'],['a.o','b.t','obj'],['b.e','c.e','exec'],['b.n','c.s','str']]},
+
+bpiRetImpl:{w:560,h:140,nodes:[
+ {id:'a',x:20,y:30,k:'func',t:'Obtener Nombre',s:'Interface function',out:[E]},
+ {id:'b',x:280,y:30,k:'func',t:'Return Node',in:[E,['n','Nombre','str','Cofre de oro']],out:[]}
+],wires:[['a.e','b.e','exec']]},
+
+doesImpl:{w:1060,h:230,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event ActorBeginOverlap',out:[E,['oa','Other Actor','obj']]},
+ {id:'d',x:260,y:130,k:'pure',t:'Does Implement Interface',in:[['to','Test Object','obj'],['i','Interface','obj','BPI_Interactuable']],out:[['r','Return Value','bool']]},
+ {id:'b',x:560,y:30,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'c',x:790,y:20,k:'func',t:'Set Visibility',s:'Target is Widget',in:[E,['t','Target · TextoPulsaE','obj'],['v','In Visibility','enum','Visible']],out:[E]}
+],wires:[['a.e','b.e','exec'],['a.oa','d.to','obj'],['d.r','b.c','bool'],['b.t','c.e','exec']]},
+
+bpiDmg:{w:1180,h:270,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event RecibirDaño',s:'From BPI Dañable',out:[E,['c','Cantidad','float']]},
+ {id:'v',x:40,y:170,k:'var',out:[['o','Vida','float']]},
+ {id:'s',x:230,y:160,k:'pure',t:'float − float',in:[['a','A','float'],['b','B','float']],out:[['r','','float']]},
+ {id:'st',x:430,y:30,k:'func',t:'SET Vida',in:[E,['v','Vida','float']],out:[E,['vo','','float']]},
+ {id:'le',x:620,y:170,k:'pure',t:'float <= float',in:[['a','A','float'],['b','B','float','0.0']],out:[['r','','bool']]},
+ {id:'br',x:800,y:30,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'d',x:1000,y:30,k:'func',t:'Destroy Actor',in:[E,['t','Target','obj','self']],out:[E]}
+],wires:[['a.e','st.e','exec'],['v.o','s.a','float'],['a.c','s.b','float'],['s.r','st.v','float'],['st.e','br.e','exec'],['st.vo','le.a','float'],['le.r','br.c','bool'],['br.t','d.e','exec']]},
+
+dispSend:{w:700,h:150,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event ActorBeginOverlap',out:[E,['oa','Other Actor','obj']]},
+ {id:'b',x:300,y:30,k:'macro',t:'Do Once',in:[E,['r','Reset','exec']],out:[['c','Completed','exec']]},
+ {id:'c',x:490,y:30,k:'disp',t:'Call OnActivada',s:'Event Dispatcher',in:[E,['t','Target · self','obj']],out:[E]}
+],wires:[['a.e','b.e','exec'],['b.c','c.e','exec']]},
+
+dispRecv:{w:960,h:300,nodes:[
+ {id:'a',x:20,y:20,k:'event',t:'Event BeginPlay',out:[E]},
+ {id:'v',x:80,y:110,k:'var',out:[['o','PalancaRef','obj']]},
+ {id:'b',x:330,y:20,k:'disp',t:'Bind Event to OnActivada',s:'Target is BP Palanca',in:[E,['t','Target','obj'],['ev','Event','del']],out:[E]},
+ {id:'c',x:20,y:190,k:'event',t:'Custom Event · AbrirPuerta',out:[['d','','del'],E]},
+ {id:'d',x:620,y:170,k:'func',t:'Set Relative Rotation',s:'Target is Scene Component',in:[E,['t','Target · Puerta','obj'],['r','New Rotation','vec','Z 90']],out:[E]}
+],wires:[['a.e','b.e','exec'],['v.o','b.t','obj'],['c.d','b.ev','del'],['c.e','d.e','exec']]},
+
+dispHP:{w:980,h:240,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event AnyDamage',out:[E,['d','Damage','float'],['i','Instigated By','obj']]},
+ {id:'s',x:250,y:160,k:'pure',t:'Vida − Damage (Clamp 0..100)',in:[['d','Damage','float']],out:[['r','','float']]},
+ {id:'st',x:480,y:30,k:'func',t:'SET Vida',in:[E,['v','Vida','float']],out:[E,['vo','','float']]},
+ {id:'c',x:720,y:30,k:'disp',t:'Call OnVidaCambiada',s:'Event Dispatcher',in:[E,['t','Target · self','obj'],['nv','Nueva Vida','float']],out:[E]}
+],wires:[['a.e','st.e','exec'],['a.d','s.d','float'],['s.r','st.v','float'],['st.e','c.e','exec'],['st.vo','c.nv','float']]},
+
+dispWidget:{w:960,h:390,nodes:[
+ {id:'a',x:20,y:20,k:'event',t:'Event Construct',out:[E]},
+ {id:'g',x:20,y:110,k:'pure',t:'Get Player Character',in:[['pi','Player Index','int','0']],out:[['r','Return Value','obj']]},
+ {id:'c',x:310,y:20,k:'cast',t:'Cast To BP_Jugador',in:[E,['o','Object','obj']],out:[E,['f','Cast Failed','exec'],['as','As BP Jugador','obj']]},
+ {id:'b',x:610,y:20,k:'disp',t:'Bind Event to OnVidaCambiada',s:'Target is BP Jugador',in:[E,['t','Target','obj'],['ev','Event','del']],out:[E]},
+ {id:'ce',x:20,y:240,k:'event',t:'Custom Event · ActualizarBarra',out:[['d','','del'],E,['nv','Nueva Vida','float']]},
+ {id:'dv',x:340,y:310,k:'pure',t:'float ÷ float',in:[['a','A','float'],['b','B','float','100.0']],out:[['r','','float']]},
+ {id:'sp',x:620,y:230,k:'func',t:'Set Percent',s:'Target is Progress Bar',in:[E,['t','Target · BarraVida','obj'],['p','In Percent','float']],out:[E]}
+],wires:[['a.e','c.e','exec'],['g.r','c.o','obj'],['c.e','b.e','exec'],['c.as','b.t','obj'],['ce.d','b.ev','del'],['ce.e','sp.e','exec'],['ce.nv','dv.a','float'],['dv.r','sp.p','float']]},
+
+dispSpawn:{w:1100,h:430,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Custom Event · Spawnear',s:'llamado por un Timer',out:[E]},
+ {id:'gt',x:20,y:150,k:'pure',t:'Get Actor Transform',out:[['r','Return Value','struct']]},
+ {id:'sp',x:270,y:30,k:'func',t:'Spawn Actor from Class',in:[E,['c','Class','obj','BP_Enemigo'],['tr','Spawn Transform','struct']],out:[E,['rv','Return Value','obj']]},
+ {id:'b',x:620,y:30,k:'disp',t:'Bind Event to OnMuerto',s:'Target is BP Enemigo',in:[E,['t','Target','obj'],['ev','Event','del']],out:[E]},
+ {id:'ce',x:20,y:270,k:'event',t:'Custom Event · EnemigoMuerto',out:[['d','','del'],E]},
+ {id:'inc',x:330,y:260,k:'macro',t:'IncrementInt (Muertos)',in:[E],out:[E,['r','Result','int']]},
+ {id:'ge',x:560,y:350,k:'pure',t:'int >= int',in:[['a','A','int'],['b','B','int','5']],out:[['r','','bool']]},
+ {id:'br',x:640,y:250,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'op',x:850,y:250,k:'func',t:'Abrir Puerta Final',in:[E],out:[E]}
+],wires:[['a.e','sp.e','exec'],['gt.r','sp.tr','struct'],['sp.e','b.e','exec'],['sp.rv','b.t','obj'],['ce.d','b.ev','del'],['ce.e','inc.e','exec'],['inc.e','br.e','exec'],['inc.r','ge.a','int'],['ge.r','br.c','bool'],['br.t','op.e','exec']]},
+
+widget:{w:1060,h:220,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event BeginPlay',out:[E]},
+ {id:'g',x:20,y:130,k:'pure',t:'Get Player Controller',out:[['r','Return Value','obj']]},
+ {id:'c',x:270,y:30,k:'func',t:'Create WBP HUD Widget',in:[E,['c','Class','obj','WBP_HUD'],['op','Owning Player','obj']],out:[E,['rv','Return Value','obj']]},
+ {id:'s',x:570,y:30,k:'func',t:'SET HUDRef',in:[E,['v','HUDRef','obj']],out:[E,['vo','','obj']]},
+ {id:'v',x:800,y:30,k:'func',t:'Add to Viewport',s:'Target is User Widget',in:[E,['t','Target','obj']],out:[E]}
+],wires:[['a.e','c.e','exec'],['g.r','c.op','obj'],['c.e','s.e','exec'],['c.rv','s.v','obj'],['s.e','v.e','exec'],['s.vo','v.t','obj']]},
+
+patrol:{w:1230,h:290,cm:[{x:8,y:6,w:1214,h:276,t:'Patrulla aleatoria: llamar a Patrullar una vez desde Event BeginPlay'}],nodes:[
+ {id:'a',x:24,y:50,k:'event',t:'Custom Event · Patrullar',out:[E]},
+ {id:'g',x:24,y:170,k:'pure',t:'Get Actor Location',out:[['r','Return Value','vec']]},
+ {id:'b',x:260,y:50,k:'func',t:'Get Random Location In Navigable Radius',in:[E,['o','Origin','vec'],['r','Radius','float','1000.0']],out:[E,['rl','Random Location','vec'],['rv','Return Value','bool']]},
+ {id:'s',x:560,y:220,k:'var',out:[['o','Self','obj']]},
+ {id:'c',x:640,y:40,k:'func',t:'AI Move To',in:[E,['p','Pawn','obj'],['d','Destination','vec'],['ta','Target Actor','obj'],['ar','Acceptance Radius','float','50.0']],out:[E,['os','On Success','exec'],['of','On Fail','exec'],['mr','Movement Result','enum']]},
+ {id:'d',x:900,y:70,k:'func',t:'Delay',in:[E,['du','Duration','float','2.0']],out:[['c','Completed','exec']]},
+ {id:'f',x:1070,y:70,k:'func',t:'Patrullar',s:'Custom Event',in:[E],out:[E]}
+],wires:[['a.e','b.e','exec'],['g.r','b.o','vec'],['b.e','c.e','exec'],['b.rl','c.d','vec'],['s.o','c.p','obj'],['c.os','d.e','exec'],['c.of','d.e','exec'],['d.c','f.e','exec']]},
+
+patrolPts:{w:1330,h:320,nodes:[
+ {id:'a',x:20,y:40,k:'event',t:'Custom Event · Patrullar',out:[E]},
+ {id:'pt',x:30,y:170,k:'var',out:[['o','Puntos [ ]','obj']]},
+ {id:'ix',x:30,y:230,k:'var',out:[['o','Indice','int']]},
+ {id:'gt',x:200,y:180,k:'pure',t:'GET (a copy)',in:[['a','Array','obj'],['i','Index','int']],out:[['r','','obj']]},
+ {id:'s',x:330,y:110,k:'var',out:[['o','Self','obj']]},
+ {id:'mv',x:440,y:30,k:'func',t:'AI Move To',in:[E,['p','Pawn','obj'],['d','Destination','vec'],['ta','Target Actor','obj']],out:[E,['os','On Success','exec'],['of','On Fail','exec']]},
+ {id:'md',x:620,y:220,k:'pure',t:'(Indice + 1) % Length(Puntos)',out:[['r','','int']]},
+ {id:'si',x:720,y:30,k:'func',t:'SET Indice',in:[E,['v','Indice','int']],out:[E]},
+ {id:'dl',x:960,y:30,k:'func',t:'Delay',in:[E,['d','Duration','float','1.0']],out:[['c','Completed','exec']]},
+ {id:'pa',x:1150,y:30,k:'func',t:'Patrullar',s:'Custom Event',in:[E],out:[E]}
+],wires:[['a.e','mv.e','exec'],['pt.o','gt.a','obj'],['ix.o','gt.i','int'],['gt.r','mv.ta','obj'],['s.o','mv.p','obj'],['mv.os','si.e','exec'],['md.r','si.v','int'],['si.e','dl.e','exec'],['dl.c','pa.e','exec']]},
+
+chase:{w:900,h:360,nodes:[
+ {id:'a',x:20,y:20,k:'event',t:'Event BeginPlay',out:[E]},
+ {id:'t',x:300,y:20,k:'func',t:'Set Timer by Event',in:[E,['ev','Event','del'],['tm','Time','float','0.5'],['lp','Looping','bool','✓']],out:[E,['rv','Return Value','struct']]},
+ {id:'ce',x:20,y:180,k:'event',t:'Custom Event · Perseguir',out:[['d','','del'],E]},
+ {id:'g',x:300,y:270,k:'pure',t:'Get Player Character',out:[['r','Return Value','obj']]},
+ {id:'s',x:390,y:200,k:'var',out:[['o','Self','obj']]},
+ {id:'mv',x:600,y:170,k:'func',t:'AI Move To',in:[E,['p','Pawn','obj'],['ta','Target Actor','obj'],['ar','Acceptance Radius','float','100.0']],out:[E,['os','On Success','exec'],['of','On Fail','exec']]}
+],wires:[['a.e','t.e','exec'],['ce.d','t.ev','del'],['ce.e','mv.e','exec'],['s.o','mv.p','obj'],['g.r','mv.ta','obj']]},
+
+flee:{w:1180,h:320,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Custom Event · Huir',out:[E]},
+ {id:'g1',x:20,y:140,k:'pure',t:'Get Actor Location (Self)',out:[['r','Mi Loc','vec']]},
+ {id:'g2',x:20,y:230,k:'pure',t:'Get Actor Location (Jugador)',out:[['r','Loc Jugador','vec']]},
+ {id:'c',x:290,y:170,k:'pure',t:'MiLoc + Normalize(MiLoc − LocJugador) × 800',in:[['m','Mi Loc','vec'],['j','Loc Jugador','vec']],out:[['r','Destino','vec']]},
+ {id:'pj',x:440,y:30,k:'func',t:'Project Point to Navigation',in:[E,['p','Point','vec']],out:[E,['pl','Projected Location','vec']]},
+ {id:'s',x:760,y:220,k:'var',out:[['o','Self','obj']]},
+ {id:'mv',x:860,y:30,k:'func',t:'AI Move To',in:[E,['p','Pawn','obj'],['d','Destination','vec']],out:[E,['os','On Success','exec'],['of','On Fail','exec']]}
+],wires:[['a.e','pj.e','exec'],['g1.r','c.m','vec'],['g2.r','c.j','vec'],['c.r','pj.p','vec'],['pj.e','mv.e','exec'],['pj.pl','mv.d','vec'],['s.o','mv.p','obj']]},
+
+enumFSM:{w:820,h:290,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Custom Event · PensarIA',s:'Timer 0.2 s looping',out:[E]},
+ {id:'v',x:50,y:160,k:'var',out:[['o','Estado','enum']]},
+ {id:'sw',x:290,y:30,k:'macro',t:'Switch on E_EstadoIA',in:[E,['s','Selection','enum']],out:[['p','Patrulla','exec'],['c','Persecucion','exec'],['a','Ataque','exec']]},
+ {id:'p',x:570,y:10,k:'func',t:'Patrullar',in:[E],out:[E]},
+ {id:'c',x:570,y:100,k:'func',t:'Perseguir',in:[E],out:[E]},
+ {id:'t',x:570,y:190,k:'func',t:'Atacar',in:[E],out:[E]}
+],wires:[['a.e','sw.e','exec'],['v.o','sw.s','enum'],['sw.p','p.e','exec'],['sw.c','c.e','exec'],['sw.a','t.e','exec']]},
+
+percep:{w:1080,h:260,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'On Target Perception Updated (AIPerception)',out:[E,['ac','Actor','obj'],['st','Stimulus','struct']]},
+ {id:'b',x:220,y:150,k:'pure',t:'Break AIStimulus',in:[['s','Stimulus','struct']],out:[['ss','Successfully Sensed','bool'],['sl','Stimulus Location','vec']]},
+ {id:'c',x:480,y:30,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'s',x:640,y:180,k:'var',out:[['o','Self','obj']]},
+ {id:'d',x:780,y:10,k:'func',t:'AI Move To',in:[E,['p','Pawn','obj'],['ta','Target Actor','obj']],out:[E,['os','On Success','exec'],['of','On Fail','exec']]},
+ {id:'f',x:780,y:170,k:'func',t:'Patrullar',s:'Custom Event',in:[E],out:[E]}
+],wires:[['a.e','c.e','exec'],['a.st','b.s','struct'],['b.ss','c.c','bool'],['c.t','d.e','exec'],['a.ac','d.ta','obj'],['s.o','d.p','obj'],['c.f','f.e','exec']]},
+
+sensing:{w:1170,h:240,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'On See Pawn (PawnSensing)',out:[E,['p','Pawn','obj']]},
+ {id:'c',x:280,y:30,k:'cast',t:'Cast To BP_Jugador',in:[E,['o','Object','obj']],out:[E,['f','Cast Failed','exec'],['as','As BP Jugador','obj']]},
+ {id:'m',x:570,y:30,k:'func',t:'Set Max Walk Speed',s:'Target is Character Movement',in:[E,['t','Target · CharacterMovement','obj'],['v','Max Walk Speed','float','500.0']],out:[E]},
+ {id:'s',x:830,y:180,k:'var',out:[['o','Self','obj']]},
+ {id:'mv',x:930,y:30,k:'func',t:'AI Move To',in:[E,['p','Pawn','obj'],['ta','Target Actor','obj']],out:[E,['os','On Success','exec'],['of','On Fail','exec']]}
+],wires:[['a.e','c.e','exec'],['a.p','c.o','obj'],['c.e','m.e','exec'],['m.e','mv.e','exec'],['c.as','mv.ta','obj'],['s.o','mv.p','obj']]},
+
+noise:{w:700,h:270,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'IA_Disparar',out:[['st','Started','exec']]},
+ {id:'g',x:20,y:130,k:'pure',t:'Get Actor Location',out:[['r','Return Value','vec']]},
+ {id:'s',x:60,y:210,k:'var',out:[['o','Self','obj']]},
+ {id:'r',x:320,y:30,k:'func',t:'Report Noise Event',in:[E,['nl','Noise Location','vec'],['l','Loudness','float','1.0'],['i','Instigator','obj'],['mr','Max Range','float','1500.0'],['tg','Tag','name']],out:[E]}
+],wires:[['a.st','r.e','exec'],['g.r','r.nl','vec'],['s.o','r.i','obj']]},
+
+attack:{w:1300,h:300,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Custom Event · Atacar',out:[E]},
+ {id:'g',x:20,y:200,k:'pure',t:'Get Player Character',out:[['r','Return Value','obj']]},
+ {id:'d',x:260,y:170,k:'pure',t:'Get Distance To',in:[['t','Target','obj','self'],['o','Other Actor','obj']],out:[['r','Return Value','float']]},
+ {id:'lt',x:500,y:190,k:'pure',t:'float < float',in:[['a','A','float'],['b','B','float','150.0']],out:[['r','','bool']]},
+ {id:'br',x:560,y:30,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'pm',x:760,y:20,k:'func',t:'Play Anim Montage',s:'Target is Character',in:[E,['m','Anim Montage','obj','AM_Ataque']],out:[E,['r','Return Value','float']]},
+ {id:'ad',x:1040,y:20,k:'func',t:'Apply Damage',in:[E,['da','Damaged Actor','obj'],['bd','Base Damage','float','10.0']],out:[E]}
+],wires:[['a.e','br.e','exec'],['g.r','d.o','obj'],['g.r','ad.da','obj'],['d.r','lt.a','float'],['lt.r','br.c','bool'],['br.t','pm.e','exec'],['pm.e','ad.e','exec']]},
+
+possess:{w:640,h:150,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event On Possess',out:[E,['pp','Possessed Pawn','obj']]},
+ {id:'b',x:300,y:30,k:'func',t:'Run Behavior Tree',s:'Target is AIController',in:[E,['t','Target · self','obj'],['bt','BTAsset','obj','BT_Enemigo']],out:[E,['rv','Return Value','bool']]}
+],wires:[['a.e','b.e','exec']]},
+
+percepBB:{w:1060,h:330,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'On Target Perception Updated (AIPerception)',out:[E,['ac','Actor','obj'],['st','Stimulus','struct']]},
+ {id:'b',x:220,y:170,k:'pure',t:'Break AIStimulus',in:[['s','Stimulus','struct']],out:[['ss','Successfully Sensed','bool']]},
+ {id:'br',x:470,y:30,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'gb',x:470,y:230,k:'pure',t:'Get Blackboard',out:[['r','Return Value','obj']]},
+ {id:'sv',x:720,y:10,k:'func',t:'Set Value as Object',s:'Target is Blackboard Component',in:[E,['t','Target','obj'],['k','Key Name','name','Objetivo'],['ov','Object Value','obj']],out:[E]},
+ {id:'cv',x:720,y:190,k:'func',t:'Clear Value',s:'Target is Blackboard Component',in:[E,['t','Target','obj'],['k','Key Name','name','Objetivo']],out:[E]}
+],wires:[['a.e','br.e','exec'],['a.st','b.s','struct'],['b.ss','br.c','bool'],['br.t','sv.e','exec'],['br.f','cv.e','exec'],['gb.r','sv.t','obj'],['gb.r','cv.t','obj'],['a.ac','sv.ov','obj']]},
+
+task:{w:1260,h:270,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event Receive Execute AI',out:[E,['oc','Owner Controller','obj'],['cp','Controlled Pawn','obj']]},
+ {id:'g',x:250,y:160,k:'pure',t:'Get Actor Location',in:[['t','Target','obj']],out:[['r','Return Value','vec']]},
+ {id:'b',x:480,y:30,k:'func',t:'Get Random Location In Navigable Radius',in:[E,['o','Origin','vec'],['r','Radius','float','1500.0']],out:[E,['rl','Random Location','vec'],['rv','Return Value','bool']]},
+ {id:'k',x:760,y:200,k:'var',out:[['o','PuntoKey','struct']]},
+ {id:'c',x:820,y:30,k:'func',t:'Set Blackboard Value as Vector',in:[E,['key','Key','struct'],['v','Value','vec']],out:[E]},
+ {id:'d',x:1080,y:30,k:'func',t:'Finish Execute',in:[E,['s','Success','bool','✓']],out:[]}
+],wires:[['a.e','b.e','exec'],['a.cp','g.t','obj'],['g.r','b.o','vec'],['b.e','c.e','exec'],['b.rl','c.v','vec'],['k.o','c.key','struct'],['c.e','d.e','exec']]},
+
+taskAtk:{w:1080,h:230,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event Receive Execute AI',out:[E,['oc','Owner Controller','obj'],['cp','Controlled Pawn','obj']]},
+ {id:'c',x:280,y:30,k:'cast',t:'Cast To BP_Enemigo',in:[E,['o','Object','obj']],out:[E,['f','Cast Failed','exec'],['as','As BP Enemigo','obj']]},
+ {id:'at',x:570,y:20,k:'func',t:'Atacar',s:'Target is BP Enemigo',in:[E,['t','Target','obj']],out:[E]},
+ {id:'d1',x:820,y:20,k:'func',t:'Finish Execute',in:[E,['s','Success','bool','✓']],out:[]},
+ {id:'d2',x:570,y:140,k:'func',t:'Finish Execute',in:[E,['s','Success','bool','✗']],out:[]}
+],wires:[['a.e','c.e','exec'],['a.cp','c.o','obj'],['c.e','at.e','exec'],['c.as','at.t','obj'],['at.e','d1.e','exec'],['c.f','d2.e','exec']]},
+
+service:{w:1080,h:320,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event Receive Tick AI',out:[E,['oc','Owner Controller','obj'],['cp','Controlled Pawn','obj'],['ds','Delta Seconds','float']]},
+ {id:'g',x:260,y:220,k:'pure',t:'Get Player Character',out:[['r','Return Value','obj']]},
+ {id:'d',x:500,y:170,k:'pure',t:'Get Distance To',in:[['t','Target','obj'],['o','Other Actor','obj']],out:[['r','Return Value','float']]},
+ {id:'k',x:600,y:260,k:'var',out:[['o','DistanciaKey','struct']]},
+ {id:'s',x:780,y:30,k:'func',t:'Set Blackboard Value as Float',in:[E,['key','Key','struct'],['v','Value','float']],out:[E]}
+],wires:[['a.e','s.e','exec'],['a.cp','d.t','obj'],['g.r','d.o','obj'],['d.r','s.v','float'],['k.o','s.key','struct']]},
+
+deco:{w:900,h:200,nodes:[
+ {id:'a',x:20,y:30,k:'func',t:'Perform Condition Check AI',s:'Override',out:[E,['oc','Owner Controller','obj'],['cp','Controlled Pawn','obj']]},
+ {id:'c',x:290,y:110,k:'pure',t:'Cast (pure) → Get Vida < 30',in:[['p','Controlled Pawn','obj']],out:[['r','','bool']]},
+ {id:'r',x:620,y:30,k:'func',t:'Return Node',in:[E,['rv','Return Value','bool']],out:[]}
+],wires:[['a.e','r.e','exec'],['a.cp','c.p','obj'],['c.r','r.rv','bool']]},
+
+timeline:{w:1180,h:310,nodes:[
+ {id:'a',x:20,y:40,k:'event',t:'Event Interactuar',s:'From BPI Interactuable',out:[E]},
+ {id:'ff',x:250,y:40,k:'macro',t:'FlipFlop',in:[E],out:[['a','A','exec'],['b','B','exec']]},
+ {id:'tl',x:440,y:20,k:'macro',t:'Timeline · TL_Puerta',in:[['p','Play','exec'],['pf','Play from Start','exec'],['r','Reverse','exec']],out:[['u','Update','exec'],['f','Finished','exec'],['al','Alpha','float']]},
+ {id:'l',x:680,y:170,k:'pure',t:'Lerp (Rotator)',in:[['a','A','vec','0,0,0'],['b','B','vec','0,0,90'],['al','Alpha','float']],out:[['r','Return Value','vec']]},
+ {id:'s',x:930,y:20,k:'func',t:'Set Relative Rotation',in:[E,['t','Target · Puerta','obj'],['r','New Rotation','vec']],out:[E]}
+],wires:[['a.e','ff.e','exec'],['ff.a','tl.p','exec'],['ff.b','tl.r','exec'],['tl.u','s.e','exec'],['tl.al','l.al','float'],['l.r','s.r','vec']]},
+
+input:{w:860,h:240,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event BeginPlay',out:[E]},
+ {id:'g',x:20,y:130,k:'pure',t:'Get Player Controller',out:[['r','Return Value','obj']]},
+ {id:'s',x:250,y:150,k:'pure',t:'Enhanced Input Local Player Subsystem',in:[['pc','Player Controller','obj']],out:[['r','Return Value','obj']]},
+ {id:'m',x:580,y:30,k:'func',t:'Add Mapping Context',in:[E,['t','Target','obj'],['mc','Mapping Context','obj','IMC_Default'],['p','Priority','int','0']],out:[E]}
+],wires:[['a.e','m.e','exec'],['g.r','s.pc','obj'],['s.r','m.t','obj']]},
+
+save:{w:1300,h:240,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Custom Event · Guardar',out:[E]},
+ {id:'c',x:240,y:30,k:'func',t:'Create Save Game Object',in:[E,['c','Save Game Class','obj','SG_Partida']],out:[E,['rv','Return Value','obj']]},
+ {id:'ca',x:560,y:30,k:'cast',t:'Cast To SG_Partida',in:[E,['o','Object','obj']],out:[E,['f','Cast Failed','exec'],['as','As SG Partida','obj']]},
+ {id:'p',x:600,y:170,k:'var',out:[['o','Puntos','int']]},
+ {id:'s',x:840,y:30,k:'func',t:'SET Puntos',s:'Target is SG Partida',in:[E,['t','Target','obj'],['v','Puntos','int']],out:[E]},
+ {id:'sv',x:1060,y:30,k:'func',t:'Save Game to Slot',in:[E,['sg','Save Game Object','obj'],['sn','Slot Name','str','Slot1'],['ui','User Index','int','0']],out:[E]}
+],wires:[['a.e','c.e','exec'],['c.e','ca.e','exec'],['c.rv','ca.o','obj'],['ca.e','s.e','exec'],['ca.as','s.t','obj'],['p.o','s.v','int'],['s.e','sv.e','exec'],['ca.as','sv.sg','obj']]},
+tBegin:{w:700,h:140,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event BeginPlay',out:[E]},
+ {id:'g',x:200,y:90,k:'pure',t:'Get Player Character',in:[['pi','Player Index','int','0']],out:[['r','Return Value','obj']]},
+ {id:'s',x:470,y:20,k:'func',t:'SET Player',in:[E,['v','Player','obj']],out:[E]}
+],wires:[['a.e','s.e','exec'],['g.r','s.v','obj']]},
+
+tCalc:{w:1240,h:330,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event Tick',out:[E,['d','Delta Seconds','float']]},
+ {id:'p',x:20,y:140,k:'pure',t:'Get Actor Location (Player)',out:[['r','','vec']]},
+ {id:'t',x:20,y:220,k:'pure',t:'Get World Location (TurretTop)',out:[['r','','vec']]},
+ {id:'sub',x:300,y:170,k:'pure',t:'Vector − Vector',in:[['a','A','vec'],['b','B','vec']],out:[['r','','vec']]},
+ {id:'sd',x:300,y:30,k:'func',t:'SET DirJugador',in:[E,['v','DirJugador','vec']],out:[E,['o','','vec']]},
+ {id:'vs',x:520,y:150,k:'pure',t:'VSize (Vector Length)',in:[['v','A','vec']],out:[['r','','float']]},
+ {id:'sdi',x:540,y:30,k:'func',t:'SET Distancia',in:[E,['v','Distancia','float']],out:[E]},
+ {id:'fw',x:520,y:240,k:'pure',t:'Get Forward Vector (TurretTop)',out:[['r','','vec']]},
+ {id:'dot',x:790,y:170,k:'pure',t:'Dot (Forward, Dir ÷ Distancia)',in:[['a','A','vec'],['b','B (normalizado)','vec']],out:[['r','','float']]},
+ {id:'ac',x:820,y:270,k:'pure',t:'Acos (Degrees)',in:[['v','A','float']],out:[['r','','float']]},
+ {id:'sa',x:1010,y:30,k:'func',t:'SET Angulo',in:[E,['v','Angulo','float']],out:[E]}
+],wires:[['a.e','sd.e','exec'],['p.r','sub.a','vec'],['t.r','sub.b','vec'],['sub.r','sd.v','vec'],['sd.e','sdi.e','exec'],['sd.o','vs.v','vec'],['vs.r','sdi.v','float'],['fw.r','dot.a','vec'],['sd.o','dot.b','vec'],['dot.r','ac.v','float'],['ac.r','sa.v','float'],['sdi.e','sa.e','exec']]},
+
+tRot:{w:1330,h:330,nodes:[
+ {id:'c',x:20,y:150,k:'pure',t:'Distancia <= RangoVision',out:[['r','','bool']]},
+ {id:'c2',x:20,y:230,k:'pure',t:'Angulo <= AnguloVision',out:[['r','','bool']]},
+ {id:'and',x:250,y:180,k:'pure',t:'AND',in:[['a','A','bool'],['b','B','bool']],out:[['r','','bool']]},
+ {id:'i',x:20,y:40,k:'event',t:'(sigue de SET Angulo)',out:[E]},
+ {id:'br',x:300,y:30,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'lt',x:490,y:20,k:'func',t:'Line Trace By Channel',in:[E,['s','Start · TurretTop','vec'],['en','End · Player','vec']],out:[E,['rv','Return Value','bool']]},
+ {id:'b2',x:760,y:30,k:'macro',t:'Branch (¿pared en medio?)',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False · lo veo','exec']]},
+ {id:'rt',x:470,y:200,k:'pure',t:'Sign( Dot(Right Vector, DirJugador) )',out:[['r','','float']]},
+ {id:'mul',x:770,y:200,k:'pure',t:'× VelocidadGiro × World Delta Seconds',in:[['a','A','float']],out:[['r','Yaw','float']]},
+ {id:'mr',x:870,y:280,k:'pure',t:'Make Rotator',in:[['y','Z (Yaw)','float']],out:[['r','','vec']]},
+ {id:'aw',x:1080,y:30,k:'func',t:'Add World Rotation',s:'Target is Scene Component',in:[E,['t','Target · TurretTop','obj'],['d','Delta Rotation','vec']],out:[E]}
+],wires:[['c.r','and.a','bool'],['c2.r','and.b','bool'],['i.e','br.e','exec'],['and.r','br.c','bool'],['br.t','lt.e','exec'],['lt.e','b2.e','exec'],['lt.rv','b2.c','bool'],['b2.f','aw.e','exec'],['rt.r','mul.a','float'],['mul.r','mr.y','float'],['mr.r','aw.d','vec']]},
+
+tdSetState:{w:1340,h:330,nodes:[
+ {id:'a',x:20,y:40,k:'func',t:'SetState',s:'Function (padre)',out:[E,['ns','New State','bool']]},
+ {id:'eq',x:200,y:170,k:'pure',t:'New State == IsOn',in:[['a','A','bool']],out:[['r','','bool']]},
+ {id:'br',x:380,y:40,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True · no cambia','exec'],['f','False','exec']]},
+ {id:'s',x:590,y:40,k:'func',t:'SET IsOn',in:[E,['v','IsOn','bool']],out:[E]},
+ {id:'ta',x:620,y:170,k:'var',out:[['o','TargetActors [ ]','obj']]},
+ {id:'fe',x:800,y:40,k:'macro',t:'For Each Loop',in:[E,['a','Array','obj']],out:[['lb','Loop Body','exec'],['el','Array Element','obj'],['c','Completed','exec']]},
+ {id:'b2',x:1010,y:40,k:'macro',t:'Branch (IsOn)',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'on',x:1130,y:150,k:'msg',t:'✉ SwitchON (Message)',s:'I_Signal',in:[E,['t','Target','obj']],out:[E]},
+ {id:'off',x:1130,y:240,k:'msg',t:'✉ SwitchOff (Message)',s:'I_Signal',in:[E,['t','Target','obj']],out:[E]}
+],wires:[['a.e','br.e','exec'],['a.ns','eq.a','bool'],['eq.r','br.c','bool'],['br.f','s.e','exec'],['a.ns','s.v','bool'],['s.e','fe.e','exec'],['ta.o','fe.a','obj'],['fe.lb','b2.e','exec'],['b2.t','on.e','exec'],['b2.f','off.e','exec'],['fe.el','on.t','obj'],['fe.el','off.t','obj']]},
+
+tdPalanca:{w:820,h:150,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event Interact',s:'From I_Interactuable',out:[E,['ac','Activador','obj']]},
+ {id:'v',x:250,y:100,k:'pure',t:'NOT IsOn',out:[['r','','bool']]},
+ {id:'s',x:480,y:30,k:'func',t:'SetState',s:'Target is BP Objeto Interactuable',in:[E,['ns','New State','bool']],out:[E]}
+],wires:[['a.e','s.e','exec'],['v.r','s.ns','bool']]},
+
+tdPlaca:{w:1300,h:320,nodes:[
+ {id:'a',x:20,y:40,k:'func',t:'CheckWeight',s:'local MasaTotal = 0',out:[E]},
+ {id:'g',x:200,y:40,k:'func',t:'Get Overlapping Components',s:'Target is Box',in:[E],out:[E,['o','Overlapping Components','obj']]},
+ {id:'fe',x:490,y:40,k:'macro',t:'For Each Loop',in:[E,['a','Array','obj']],out:[['lb','Loop Body','exec'],['el','Array Element','obj'],['c','Completed','exec']]},
+ {id:'sp',x:520,y:200,k:'pure',t:'Is Simulating Physics',in:[['t','Target','obj']],out:[['r','','bool']]},
+ {id:'br',x:740,y:30,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'sm',x:930,y:20,k:'func',t:'SET MasaTotal += Get Mass',in:[E],out:[E]},
+ {id:'ge',x:760,y:240,k:'pure',t:'MasaTotal >= MassToPress',out:[['r','','bool']]},
+ {id:'ss',x:1050,y:170,k:'func',t:'SetState',in:[E,['ns','New State','bool']],out:[E]}
+],wires:[['a.e','g.e','exec'],['g.e','fe.e','exec'],['g.o','fe.a','obj'],['fe.el','sp.t','obj'],['fe.lb','br.e','exec'],['sp.r','br.c','bool'],['br.t','sm.e','exec'],['fe.c','ss.e','exec'],['ge.r','ss.ns','bool']]},
+
+tdDoor:{w:1250,h:300,nodes:[
+ {id:'on',x:20,y:20,k:'event',t:'Event SwitchON',s:'From I_Signal',out:[E]},
+ {id:'off',x:20,y:110,k:'event',t:'Event SwitchOff',s:'From I_Signal',out:[E]},
+ {id:'tl',x:280,y:20,k:'macro',t:'Timeline · DoorOpen',in:[['p','Play','exec'],['pf','Play from Start','exec'],['r','Reverse','exec']],out:[['u','Update','exec'],['f','Finished','exec'],['al','Alpha','float']]},
+ {id:'l',x:520,y:170,k:'pure',t:'Lerp (0 → AngleDoor)',in:[['al','Alpha','float']],out:[['r','','float']]},
+ {id:'mr',x:740,y:190,k:'pure',t:'Make Rotator',in:[['y','Z (Yaw)','float']],out:[['r','','vec']]},
+ {id:'s',x:960,y:20,k:'func',t:'Set Relative Rotation',in:[E,['t','Target · DoorMesh','obj'],['r','New Rotation','vec']],out:[E]}
+],wires:[['on.e','tl.p','exec'],['off.e','tl.r','exec'],['tl.u','s.e','exec'],['tl.al','l.al','float'],['l.r','mr.y','float'],['mr.r','s.r','vec']]},
+
+tdCannon:{w:1240,h:330,nodes:[
+ {id:'on',x:20,y:20,k:'event',t:'Event SwitchON',s:'From I_Signal',out:[E]},
+ {id:'t',x:260,y:20,k:'func',t:'Set Timer by Event',in:[E,['ev','Event','del'],['tm','Time · Cadencia','float'],['lp','Looping','bool','✓']],out:[E,['rv','Return Value','struct']]},
+ {id:'st',x:560,y:20,k:'func',t:'SET FireTimer',in:[E,['v','FireTimer','struct']],out:[E]},
+ {id:'off',x:780,y:20,k:'event',t:'Event SwitchOff',out:[E]},
+ {id:'cl',x:980,y:20,k:'func',t:'Clear and Invalidate Timer by Handle',in:[E,['h','Handle · FireTimer','struct']],out:[E]},
+ {id:'ce',x:20,y:190,k:'event',t:'Custom Event · Fire',out:[['d','','del'],E]},
+ {id:'tr',x:240,y:260,k:'pure',t:'Get World Transform (Arrow)',out:[['r','','struct']]},
+ {id:'sp',x:560,y:170,k:'func',t:'Spawn Actor from Class',in:[E,['c','Class','obj','BP_Bala'],['tr','Spawn Transform','struct'],['o','Owner · self','obj']],out:[E,['rv','Return Value','obj']]}
+],wires:[['on.e','t.e','exec'],['ce.d','t.ev','del'],['t.e','st.e','exec'],['t.rv','st.v','struct'],['off.e','cl.e','exec'],['ce.e','sp.e','exec'],['tr.r','sp.tr','struct']]},
+
+tdBala:{w:1200,h:270,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'On Component Hit (Sphere)',out:[E,['oa','Other Actor','obj'],['oc','Other Comp','obj']]},
+ {id:'g',x:250,y:160,k:'pure',t:'Get Component by Class',in:[['t','Target','obj'],['c','Component Class','obj','AC_Health']],out:[['r','Return Value','obj']]},
+ {id:'iv',x:330,y:30,k:'macro',t:'Is Valid',in:[['e','Exec','exec'],['o','Input Object','obj']],out:[['v','Is Valid','exec'],['n','Is Not Valid','exec']]},
+ {id:'ad',x:580,y:20,k:'func',t:'Apply Damage',in:[E,['da','Damaged Actor','obj'],['bd','Base Damage','float','1.0']],out:[E]},
+ {id:'d',x:900,y:30,k:'func',t:'Destroy Actor',in:[E,['t','Target','obj','self']],out:[E]}
+],wires:[['a.e','iv.e','exec'],['a.oa','g.t','obj'],['g.r','iv.o','obj'],['iv.v','ad.e','exec'],['a.oa','ad.da','obj'],['ad.e','d.e','exec'],['iv.n','d.e','exec']]},
+
+tdHealthBind:{w:1180,h:330,nodes:[
+ {id:'a',x:20,y:20,k:'event',t:'Event BeginPlay',s:'AC_Health',out:[E]},
+ {id:'o',x:30,y:110,k:'pure',t:'Get Owner',out:[['r','','obj']]},
+ {id:'b',x:300,y:20,k:'disp',t:'Bind Event to On Take Any Damage',s:'Target is Actor',in:[E,['t','Target','obj'],['ev','Event','del']],out:[E]},
+ {id:'ce',x:20,y:200,k:'event',t:'Custom Event · HandleAnyDamage',out:[['d','','del'],E,['dm','Damage','float']]},
+ {id:'or',x:300,y:280,k:'pure',t:'IsDead OR IsInvulnerable',out:[['r','','bool']]},
+ {id:'br',x:560,y:190,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True · ignorar','exec'],['f','False','exec']]},
+ {id:'rh',x:830,y:200,k:'func',t:'RemoveHealth',in:[E,['am','Amount · Round(Damage)','int']],out:[E]}
+],wires:[['a.e','b.e','exec'],['o.r','b.t','obj'],['ce.d','b.ev','del'],['ce.e','br.e','exec'],['or.r','br.c','bool'],['br.f','rh.e','exec'],['ce.dm','rh.am','float']]},
+
+tdCoin:{w:1000,h:200,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Event Collect',s:'Override de BP_Collectable',out:[E]},
+ {id:'p',x:220,y:30,k:'func',t:'Parent: Collect',in:[E],out:[E]},
+ {id:'g',x:250,y:130,k:'pure',t:'Get Game Mode',out:[['r','','obj']]},
+ {id:'c',x:440,y:30,k:'cast',t:'Cast To BP_GameMode',in:[E,['o','Object','obj']],out:[E,['f','Cast Failed','exec'],['as','As BP Game Mode','obj']]},
+ {id:'ac',x:740,y:30,k:'func',t:'AddCoin',s:'Target is BP Game Mode',in:[E,['t','Target','obj']],out:[E]}
+],wires:[['a.e','p.e','exec'],['p.e','c.e','exec'],['g.r','c.o','obj'],['c.e','ac.e','exec'],['c.as','ac.t','obj']]},
+
+tdGM:{w:1250,h:250,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'Custom Event · AddCrystal',out:[E]},
+ {id:'p',x:20,y:140,k:'pure',t:'Crystals + 1',out:[['r','','int']]},
+ {id:'s',x:240,y:30,k:'func',t:'SET Crystals',in:[E,['v','Crystals','int']],out:[E,['o','','int']]},
+ {id:'c',x:460,y:30,k:'disp',t:'Call OnCrystalsChanged',in:[E,['t','Target · self','obj'],['n','New Crystals','int']],out:[E]},
+ {id:'ge',x:500,y:170,k:'pure',t:'Crystals >= CrystalsToWin',out:[['r','','bool']]},
+ {id:'br',x:760,y:30,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'w',x:960,y:30,k:'func',t:'WinGame',in:[E],out:[E]}
+],wires:[['a.e','s.e','exec'],['p.r','s.v','int'],['s.e','c.e','exec'],['s.o','c.n','int'],['c.e','br.e','exec'],['ge.r','br.c','bool'],['br.t','w.e','exec']]},
+
+tdHUD:{w:1260,h:390,nodes:[
+ {id:'a',x:20,y:20,k:'event',t:'Event Construct',out:[E]},
+ {id:'g',x:20,y:110,k:'pure',t:'Get Game Mode',out:[['r','','obj']]},
+ {id:'c',x:260,y:20,k:'cast',t:'Cast To BP_GameMode',in:[E,['o','Object','obj']],out:[E,['f','Cast Failed','exec'],['as','As BP Game Mode','obj']]},
+ {id:'s',x:540,y:20,k:'func',t:'SET ReferenciaGameMode',in:[E,['v','Ref','obj']],out:[E,['o','','obj']]},
+ {id:'b',x:820,y:20,k:'disp',t:'Bind Event to OnCrystalsChanged',in:[E,['t','Target','obj'],['ev','Event','del']],out:[E]},
+ {id:'ce',x:20,y:230,k:'event',t:'Custom Event · UpdateCrystals',out:[['d','','del'],E,['n','New Crystals','int']]},
+ {id:'f',x:330,y:280,k:'pure',t:'Format Text  "{0}/{1}"',in:[['0','0 · New Crystals','int'],['1','1 · CrystalsToWin','int']],out:[['r','Result','str']]},
+ {id:'st',x:700,y:220,k:'func',t:'SetText (Text)',s:'Target is Text Block',in:[E,['t','Target · CrystalsText','obj'],['x','In Text','str']],out:[E]}
+],wires:[['a.e','c.e','exec'],['g.r','c.o','obj'],['c.e','s.e','exec'],['c.as','s.v','obj'],['s.e','b.e','exec'],['s.o','b.t','obj'],['ce.d','b.ev','del'],['ce.e','st.e','exec'],['ce.n','f.0','int'],['f.r','st.x','str']]},
+
+tdGrab:{w:1330,h:330,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'IA_Grab',out:[['st','Started','exec']]},
+ {id:'iv',x:200,y:30,k:'macro',t:'Is Valid (ObjectCarry)',in:[['e','Exec','exec']],out:[['v','Is Valid → Drop','exec'],['n','Is Not Valid','exec']]},
+ {id:'so',x:440,y:60,k:'func',t:'Sphere Overlap Actors',in:[E,['p','Sphere Pos','vec'],['r','Sphere Radius','float','100']],out:[E,['oa','Out Actors','obj']]},
+ {id:'fe',x:720,y:60,k:'macro',t:'For Each Loop',in:[E,['a','Array','obj']],out:[['lb','Loop Body','exec'],['el','Array Element','obj']]},
+ {id:'di',x:700,y:220,k:'pure',t:'Does Implement Interface',in:[['to','Test Object','obj'],['i','Interface','obj','I_Interactuable']],out:[['r','','bool']]},
+ {id:'br',x:930,y:60,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False → Cast Pickable','exec']]},
+ {id:'m',x:1100,y:180,k:'msg',t:'✉ Interact (Message)',s:'I_Interactuable',in:[E,['t','Target','obj'],['ac','Activador · self','obj']],out:[E]}
+],wires:[['a.st','iv.e','exec'],['iv.n','so.e','exec'],['so.e','fe.e','exec'],['so.oa','fe.a','obj'],['fe.lb','br.e','exec'],['fe.el','di.to','obj'],['di.r','br.c','bool'],['br.t','m.e','exec'],['fe.el','m.t','obj']]},
+
+tdAttack:{w:1300,h:320,nodes:[
+ {id:'a',x:20,y:30,k:'event',t:'IA_Attack',out:[['st','Started','exec']]},
+ {id:'br',x:200,y:30,k:'macro',t:'Branch (NOT IsAttacking)',in:[E,['c','Condition','bool']],out:[['t','True','exec'],['f','False','exec']]},
+ {id:'s',x:440,y:30,k:'func',t:'SET IsAttacking = true',in:[E],out:[E]},
+ {id:'pm',x:670,y:20,k:'func',t:'Play Montage',in:[E,['m','Montage to Play','obj','AM_Attack'],['r','Play Rate','float','1.0']],out:[E,['oc','On Completed','exec'],['ob','On Blend Out','exec'],['oi','On Interrupted','exec'],['nb','On Notify Begin','exec'],['nn','Notify Name','name']]},
+ {id:'eq',x:930,y:250,k:'pure',t:'Notify Name == "Hit"',in:[['a','A','name']],out:[['r','','bool']]},
+ {id:'b2',x:960,y:140,k:'macro',t:'Branch',in:[E,['c','Condition','bool']],out:[['t','True','exec']]},
+ {id:'dh',x:1130,y:140,k:'func',t:'DoAttackHit',in:[E],out:[E]},
+ {id:'s2',x:1000,y:20,k:'func',t:'SET IsAttacking = false',in:[E],out:[E]}
+],wires:[['a.st','br.e','exec'],['br.t','s.e','exec'],['s.e','pm.e','exec'],['pm.nb','b2.e','exec'],['pm.nn','eq.a','name'],['eq.r','b2.c','bool'],['b2.t','dh.e','exec'],['pm.oc','s2.e','exec'],['pm.oi','s2.e','exec']]}
+
+};
+
+function pinEl(nid,p,side){
+  const [id,label,type,val]=p;
+  const d=document.createElement('div');
+  d.className='pin'+(type==='exec'?' ex':'')+(type==='del'?' dl':'');
+  d.style.setProperty('--pc',P[type]||'#aaa');
+  d.dataset.pin=nid+'.'+id+'.'+side;
+  d.appendChild(document.createElement('i'));
+  if(label){const s=document.createElement('span');s.textContent=label;d.appendChild(s);}
+  if(val){const v=document.createElement('span');v.className='v';v.textContent=val;d.appendChild(v);}
+  return d;
+}
+function build(host,g){
+  host.style.width=g.w+'px';host.style.height=g.h+'px';
+  (g.cm||[]).forEach(c=>{const d=document.createElement('div');d.className='cm';Object.assign(d.style,{left:c.x+'px',top:c.y+'px',width:c.w+'px',height:c.h+'px'});const s=document.createElement('span');s.textContent=c.t;d.appendChild(s);host.appendChild(d);});
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','wires');svg.setAttribute('width',g.w);svg.setAttribute('height',g.h);host.appendChild(svg);
+  g.nodes.forEach(n=>{
+    const d=document.createElement('div');d.className='node k-'+n.k;d.style.left=n.x+'px';d.style.top=n.y+'px';
+    if(n.k!=='var'){const hd=document.createElement('div');hd.className='hd';hd.style.setProperty('--hc',HC[n.k]);
+      const t=document.createElement('span');t.className='t';t.textContent=n.t;hd.appendChild(t);
+      if(n.s){const s=document.createElement('span');s.className='s';s.textContent=n.s;hd.appendChild(s);}
+      d.appendChild(hd);}
+    const bd=document.createElement('div');bd.className='bd';
+    const L=document.createElement('div');L.className='side l';(n.in||[]).forEach(p=>L.appendChild(pinEl(n.id,p,'i')));
+    const R=document.createElement('div');R.className='side r';(n.out||[]).forEach(p=>R.appendChild(pinEl(n.id,p,'o')));
+    bd.appendChild(L);bd.appendChild(R);d.appendChild(bd);host.appendChild(d);
+  });
+  const draw=()=>{
+    svg.innerHTML='';const hr=host.getBoundingClientRect();
+    g.wires.forEach(([a,b,t])=>{
+      const pa=host.querySelector('[data-pin="'+a+'.o"] i'),pb=host.querySelector('[data-pin="'+b+'.i"] i');if(!pa||!pb)return;
+      const ra=pa.getBoundingClientRect(),rb=pb.getBoundingClientRect();
+      const x1=ra.right-hr.left-2,y1=ra.top+ra.height/2-hr.top,x2=rb.left-hr.left+2,y2=rb.top+rb.height/2-hr.top;
+      const dx=Math.max(50,Math.abs(x2-x1)*.5);
+      const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+      p.setAttribute('d','M'+x1+' '+y1+' C'+(x1+dx)+' '+y1+' '+(x2-dx)+' '+y2+' '+x2+' '+y2);
+      p.setAttribute('fill','none');p.setAttribute('stroke',P[t]);p.setAttribute('stroke-width',t==='exec'?2.6:2);
+      if(t==='del')p.setAttribute('stroke-dasharray','6 3');
+      svg.appendChild(p);
+    });
+  };
+  draw();return draw;
+}
+const draws=[];
+document.querySelectorAll('.graph[data-g]').forEach(h=>{const g=G[h.dataset.g];if(g)draws.push(build(h,g));});
+const redraw=()=>draws.forEach(f=>f());
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
+window.addEventListener('load',redraw);
+window.addEventListener('resize',redraw);
+window.addEventListener('beforeprint',()=>{document.querySelectorAll('details').forEach(d=>d.open=true);setTimeout(redraw,0)});
+</script>
